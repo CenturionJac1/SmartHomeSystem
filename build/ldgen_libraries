@@ -210,6 +210,8 @@
 /Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/esp_eth/libesp_eth.a
 /Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/protocol_examples_common/libprotocol_examples_common.a
 /Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/espressif__ethernet_init/libespressif__ethernet_init.a
+/Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/espressif__cjson/libespressif__cjson.a
 /Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/smart-light/libsmart-light.a
 /Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/driver/libdriver.a
 /Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/protocol_examples_common/libprotocol_examples_common.a
+/Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/espressif__cjson/libespressif__cjson.a

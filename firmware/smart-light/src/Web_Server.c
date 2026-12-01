@@ -4,8 +4,9 @@
 #include "Timer.h"
 #include "Sensor_Read.h"
 
-#include "esp_http_server.h"
+#include "cJSON.h"
 #include "esp_event.h"
+#include "esp_http_server.h"
 #include "esp_log.h"
 
 #include <stdbool.h>
@@ -16,7 +17,6 @@
 static const char *TAG = "web_server";
 static FSM *fsm_ptr = NULL;
 
-// dashboard.html is embedded by CMake.
 extern const unsigned char dashboard_start[]
     asm("_binary_dashboard_html_start");
 
@@ -31,174 +31,178 @@ static esp_err_t send_json(
     httpd_resp_set_status(req, status);
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
-
     return httpd_resp_send(req, body, HTTPD_RESP_USE_STRLEN);
 }
 
-// GET / : serve the dashboard from ESP32.
-static esp_err_t dashboard_handler(httpd_req_t *req) {
+static esp_err_t dashboard_handler(httpd_req_t *req)
+{
     httpd_resp_set_type(req, "text/html; charset=utf-8");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
 
     // EMBED_TXTFILES adds a terminating null byte.
     size_t length = dashboard_end - dashboard_start - 1;
-
-    return httpd_resp_send(
-        req,
-        (const char *)dashboard_start,
-        length
-    );
+    return httpd_resp_send(req, (const char *)dashboard_start, length);
 }
 
-// GET /status : report firmware state and current PIR input.
-static esp_err_t status_handler(httpd_req_t *req) {
+static esp_err_t status_handler(httpd_req_t *req)
+{
     if (fsm_ptr == NULL) {
-        return send_json(
-            req,
-            "503 Service Unavailable",
-            "{\"error\":\"Controller not initialized\"}"
-        );
+        return send_json(req, "503 Service Unavailable",
+                         "{\"error\":\"Light not initialized\"}");
     }
 
-    State state = fsm_ptr->currentState;
-    const char *mode = "auto";
-    const char *output = "UNKNOWN";
+    // These are the dashboard's state codes, independent of the C enum values.
+    int state_code;
 
-    switch (state) {
-        case STATE_ON:
-            output = "ON";
-            break;
-
+    switch (fsm_ptr->currentState) {
         case STATE_OFF:
-            output = "OFF";
+            state_code = 0;
             break;
-
+        case STATE_ON:
+            state_code = 1;
+            break;
         case STATE_ON_MANUAL:
-            mode = "on";
-            output = "ON";
+            state_code = 2;
             break;
-
         case STATE_OFF_MANUAL:
-            mode = "off";
-            output = "OFF";
+            state_code = 3;
             break;
-
         case STATE_ERROR:
-            mode = "error";
-            break;
-
         default:
-            mode = "unknown";
+            state_code = 4;
             break;
     }
-
-    bool motion = Sensor_IsMotionDetected();
-    bool sensor_error = Sensor_Error();
 
     char response[192];
-
     snprintf(
         response,
         sizeof(response),
-        "{\"mode\":\"%s\",\"output\":\"%s\","
-        "\"motion\":%s,\"sensorError\":%s}",
-        mode,
-        output,
-        motion ? "true" : "false",
-        sensor_error ? "true" : "false"
+        "{\"devices\":{\"light_01\":{\"online\":true,\"state\":%d,"
+        "\"motion\":%s,\"sensorError\":%s}}}",
+        state_code,
+        Sensor_IsMotionDetected() ? "true" : "false",
+        Sensor_Error() ? "true" : "false"
     );
 
     return send_json(req, "200 OK", response);
 }
 
-// POST /control : accept cmd=on, cmd=off, or cmd=auto.
-static esp_err_t control_handler(httpd_req_t *req) {
-    char body[64];
+typedef enum {
+    LIGHT_COMMAND_INVALID,
+    LIGHT_COMMAND_ON,
+    LIGHT_COMMAND_OFF,
+    LIGHT_COMMAND_AUTO
+} LightCommand;
+
+static LightCommand parse_mode(const char *mode)
+{
+    if (strcmp(mode, "on") == 0) {
+        return LIGHT_COMMAND_ON;
+    }
+    if (strcmp(mode, "off") == 0) {
+        return LIGHT_COMMAND_OFF;
+    }
+    if (strcmp(mode, "auto") == 0) {
+        return LIGHT_COMMAND_AUTO;
+    }
+    return LIGHT_COMMAND_INVALID;
+}
+
+static LightCommand parse_command(const char *body)
+{
+    if (strncmp(body, "cmd=", 4) == 0) {
+        return parse_mode(body + 4);
+    }
+
+    cJSON *json = cJSON_ParseWithOpts(body, NULL, true);
+    if (!cJSON_IsObject(json)) {
+        cJSON_Delete(json);
+        return LIGHT_COMMAND_INVALID;
+    }
+
+    const cJSON *device = cJSON_GetObjectItemCaseSensitive(json, "device");
+    const cJSON *action = cJSON_GetObjectItemCaseSensitive(json, "action");
+    const cJSON *value = cJSON_GetObjectItemCaseSensitive(json, "value");
+
+    LightCommand command = LIGHT_COMMAND_INVALID;
+
+    if (cJSON_IsString(device) && strcmp(device->valuestring, "light_01") == 0 &&
+        cJSON_IsString(action) && strcmp(action->valuestring, "mode") == 0 &&
+        cJSON_IsString(value)) {
+        command = parse_mode(value->valuestring);
+    }
+
+    cJSON_Delete(json);
+    return command;
+}
+
+static esp_err_t control_handler(httpd_req_t *req)
+{
+    char body[128];
     size_t received = 0;
 
-    if (req->content_len == 0 ||
-        req->content_len >= sizeof(body)) {
-        send_json(
-            req,
-            "400 Bad Request",
-            "{\"error\":\"Invalid request length\"}"
-        );
+    if (req->content_len == 0 || req->content_len >= sizeof(body)) {
+        send_json(req, "400 Bad Request",
+                  "{\"error\":\"Invalid request length\"}");
         return ESP_FAIL;
     }
 
     while (received < req->content_len) {
-        int ret = httpd_req_recv(
-            req,
-            body + received,
-            req->content_len - received
+        int bytes = httpd_req_recv(
+            req, body + received, req->content_len - received
         );
 
-        if (ret == HTTPD_SOCK_ERR_TIMEOUT) {
-            send_json(
-                req,
-                "408 Request Timeout",
-                "{\"error\":\"Request timed out\"}"
-            );
+        if (bytes == HTTPD_SOCK_ERR_TIMEOUT) {
+            send_json(req, "408 Request Timeout",
+                      "{\"error\":\"Request timed out\"}");
             return ESP_FAIL;
         }
 
-        if (ret <= 0) {
+        if (bytes <= 0) {
             return ESP_FAIL;
         }
 
-        received += (size_t)ret;
+        received += (size_t)bytes;
     }
 
+    if (memchr(body, '\0', received) != NULL) {
+        return send_json(req, "400 Bad Request",
+                         "{\"error\":\"Invalid command body\"}");
+    }
     body[received] = '\0';
 
     if (fsm_ptr == NULL) {
-        return send_json(
-            req,
-            "503 Service Unavailable",
-            "{\"error\":\"Controller not initialized\"}"
-        );
+        return send_json(req, "503 Service Unavailable",
+                         "{\"error\":\"Light not initialized\"}");
     }
 
-    // Reject embedded nulls as well as unknown commands.
-    if (strlen(body) != received) {
-        return send_json(
-            req,
-            "400 Bad Request",
-            "{\"error\":\"Invalid command\"}"
-        );
+    switch (parse_command(body)) {
+        case LIGHT_COMMAND_ON:
+            fsm_ptr->currentState = STATE_ON_MANUAL;
+            Timer_Stop();
+            Turn_On();
+            break;
+
+        case LIGHT_COMMAND_OFF:
+            fsm_ptr->currentState = STATE_OFF_MANUAL;
+            Timer_Stop();
+            Turn_Off();
+            break;
+
+        case LIGHT_COMMAND_AUTO:
+            fsm_ptr->currentState = STATE_OFF_MANUAL;
+            Timer_Stop();
+            Turn_Off();
+            fsm_ptr->currentState = STATE_OFF;
+            break;
+
+        default:
+            return send_json(req, "400 Bad Request",
+                             "{\"error\":\"Unsupported light command\"}");
     }
 
-    if (strcmp(body, "cmd=on") == 0) {
-        fsm_ptr->currentState = STATE_ON_MANUAL;
-        Timer_Stop();
-        Turn_On();
-
-    } else if (strcmp(body, "cmd=off") == 0) {
-        fsm_ptr->currentState = STATE_OFF_MANUAL;
-        Timer_Stop();
-        Turn_Off();
-
-    } else if (strcmp(body, "cmd=auto") == 0) {
-        fsm_ptr->currentState = STATE_OFF_MANUAL;
-        Timer_Stop();
-        Turn_Off();
-        fsm_ptr->currentState = STATE_OFF;
-
-    } else {
-        return send_json(
-            req,
-            "400 Bad Request",
-            "{\"error\":\"Unknown command\"}"
-        );
-    }
-
-    ESP_LOGI(TAG, "Command accepted: %s", body);
-
-    return send_json(
-        req,
-        "200 OK",
-        "{\"success\":true}"
-    );
+    ESP_LOGI(TAG, "Light mode command accepted");
+    return send_json(req, "200 OK", "{\"success\":true}");
 }
 
 static const httpd_uri_t dashboard_uri = {
@@ -219,7 +223,8 @@ static const httpd_uri_t control_uri = {
     .handler = control_handler
 };
 
-httpd_handle_t start_webserver(void) {
+httpd_handle_t start_webserver(void)
+{
     if (fsm_ptr == NULL) {
         ESP_LOGE(TAG, "Initialize FSM reference before starting server");
         return NULL;
@@ -230,35 +235,31 @@ httpd_handle_t start_webserver(void) {
     config.lru_purge_enable = true;
 
     esp_err_t ret = httpd_start(&server, &config);
-
     if (ret != ESP_OK) {
-        ESP_LOGE(TAG, "HTTP server failed to start");
+        ESP_LOGE(TAG, "HTTP server start failed: %s", esp_err_to_name(ret));
         return NULL;
     }
 
     ret = httpd_register_uri_handler(server, &dashboard_uri);
-
     if (ret == ESP_OK) {
         ret = httpd_register_uri_handler(server, &status_uri);
     }
-
     if (ret == ESP_OK) {
         ret = httpd_register_uri_handler(server, &control_uri);
     }
-
     if (ret != ESP_OK) {
-        ESP_LOGE(TAG, "Failed to register HTTP handlers");
+        ESP_LOGE(TAG, "HTTP route registration failed: %s", esp_err_to_name(ret));
         httpd_stop(server);
         return NULL;
     }
 
     ESP_LOGI(TAG, "Dashboard started on port %u",
              (unsigned)config.server_port);
-
     return server;
 }
 
-esp_err_t stop_webserver(httpd_handle_t server) {
+esp_err_t stop_webserver(httpd_handle_t server)
+{
     return httpd_stop(server);
 }
 
@@ -268,8 +269,7 @@ void connect_handler(
     int32_t event_id,
     void *event_data
 ) {
-    httpd_handle_t *server = (httpd_handle_t *)arg;
-
+    httpd_handle_t *server = arg;
     if (*server == NULL) {
         *server = start_webserver();
     }
@@ -281,15 +281,13 @@ void disconnect_handler(
     int32_t event_id,
     void *event_data
 ) {
-    httpd_handle_t *server = (httpd_handle_t *)arg;
-
-    if (*server != NULL) {
-        if (stop_webserver(*server) == ESP_OK) {
-            *server = NULL;
-        }
+    httpd_handle_t *server = arg;
+    if (*server != NULL && stop_webserver(*server) == ESP_OK) {
+        *server = NULL;
     }
 }
 
-void WebServer_Init(FSM *fsm) {
+void WebServer_Init(FSM *fsm)
+{
     fsm_ptr = fsm;
 }

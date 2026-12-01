@@ -764,6 +764,11 @@ endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
+  include("/Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/espressif__cjson/cmake_install.cmake")
+endif()
+
+if(NOT CMAKE_INSTALL_LOCAL_ONLY)
+  # Include the install script for the subdirectory.
   include("/Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/smart-light/cmake_install.cmake")
 endif()
 

@@ -172,6 +172,7 @@
 		"/Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/ulp/cmake_install.cmake",
 		"/Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/espressif__ethernet_init/cmake_install.cmake",
 		"/Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/protocol_examples_common/cmake_install.cmake",
+		"/Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/espressif__cjson/cmake_install.cmake",
 		"/Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/smart-light/cmake_install.cmake"
 	],
 	"Parallel" : false

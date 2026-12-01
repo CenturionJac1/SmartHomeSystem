@@ -210,6 +210,8 @@ $<TARGET_FILE:idf::espressif__ethernet_init>
 $<TARGET_FILE:__idf_esp_eth>
 $<TARGET_FILE:idf::protocol_examples_common>
 $<TARGET_FILE:__idf_espressif__ethernet_init>
+$<TARGET_FILE:idf::espressif__cjson>
 $<TARGET_FILE:idf::smart-light>
 $<TARGET_FILE:__idf_driver>
 $<TARGET_FILE:__idf_protocol_examples_common>
+$<TARGET_FILE:__idf_espressif__cjson>

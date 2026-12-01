@@ -6,8 +6,11 @@ idf_component_register(
         "src/Sensor_Read.c"
         "src/Timer.c"
         "src/Web_Server.c"
+        "../node/src/node.c"
     INCLUDE_DIRS
         "include"
+    PRIV_INCLUDE_DIRS
+        "../node/include"
     REQUIRES
         driver
         esp_driver_gpio

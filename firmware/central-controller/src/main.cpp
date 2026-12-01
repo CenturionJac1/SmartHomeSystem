@@ -1,39 +1,29 @@
-
 #include <WiFi.h>
 #include <WebServer.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 
-const char* ssid = "YOUR_WIFI_NAME";
-const char* password = "YOUR_WIFI_PASSWORD";
-
-// Central controller's own static IP.
-IPAddress controllerIP(192, 168, 1, 100);
-IPAddress gateway(192, 168, 1, 1);
-IPAddress subnet(255, 255, 255, 0);
-
-WebServer server(80);
+const char* ssid = "김민주의 iPhone";
+const char* password = "kimminju";
 
 struct Node {
     int nodeID;
-    const char* IP;
+    const char* ip;
 };
 
-Node nodes[] = {
-    {1, "192.168.1.101"},
-    {2, "192.168.1.102"},
-    {3, "192.168.1.103"}
+const Node nodes[] = {
+    {1, "172.20.10.3"}
 };
 
-const int numNodes = sizeof(nodes) / sizeof(nodes[0]);
+WebServer server(80);
 
-unsigned long lastReconnectAttempt = 0;
 const unsigned long reconnectInterval = 5000;
+unsigned long lastReconnectAttempt = 0;
 
 const Node* findNode(int nodeID) {
-    for (int i = 0; i < numNodes; i++) {
-        if (nodes[i].nodeID == nodeID) {
-            return &nodes[i];
+    for (const Node& node : nodes) {
+        if (node.nodeID == nodeID) {
+            return &node;
         }
     }
     return nullptr;
@@ -41,22 +31,21 @@ const Node* findNode(int nodeID) {
 
 void addCorsHeaders() {
     server.sendHeader("Access-Control-Allow-Origin", "*");
-    server.sendHeader(
-        "Access-Control-Allow-Methods",
-        "GET, POST, OPTIONS"
-    );
-    server.sendHeader(
-        "Access-Control-Allow-Headers",
-        "Content-Type"
-    );
+    server.sendHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    server.sendHeader("Access-Control-Allow-Headers", "Content-Type");
 }
 
-void sendJson(int code, JsonDocument& doc) {
-    String output;
-    serializeJson(doc, output);
-
+void sendJson(int code, const JsonDocument& doc) {
+    String body;
+    serializeJson(doc, body);
     addCorsHeaders();
-    server.send(code, "application/json", output);
+    server.send(code, "application/json", body);
+}
+
+void sendError(int code, const char* message) {
+    JsonDocument doc;
+    doc["error"] = message;
+    sendJson(code, doc);
 }
 
 void handleOptions() {
@@ -64,113 +53,87 @@ void handleOptions() {
     server.send(204);
 }
 
-bool getNodeStatus(
-    const Node& node,
-    bool& online,
-    String& message,
-    String& lightState
-) {
-    HTTPClient http;
-
-    String url = "http://" + String(node.IP) + "/ping";
-
-    http.setTimeout(1500);
-
-    if (!http.begin(url)) {
-        online = false;
-        message = "Could not start HTTP request";
-        lightState = "unknown";
-        return false;
-    }
-
-    int code = http.GET();
-
-    online = (code == 200);
-
-    if (online) {
-        message = http.getString();
-
-        int pos = message.indexOf("light state: ");
-
-        if (pos >= 0) {
-            lightState = message.substring(pos + 13);
-            lightState.trim();
-        } else {
-            lightState = "unknown";
-        }
-    } else {
-        message = "Node did not respond";
-        lightState = "unknown";
-    }
-
-    http.end();
-    return online;
-}
-
-// GET /ping
-// Simple central-controller heartbeat.
 void handlePing() {
     JsonDocument doc;
-
     doc["controller"] = "online";
     doc["wifiConnected"] = WiFi.status() == WL_CONNECTED;
     doc["ip"] = WiFi.localIP().toString();
-
     sendJson(200, doc);
 }
 
-// GET /status
-// GET /status?node=1
-void handleStatus() {
-    int requestedNode = -1;
+bool getNodeStatus(const Node& node, String& message, String& lightState) {
+    HTTPClient http;
+    String url = String("http://") + node.ip + "/ping";
 
-    if (server.hasArg("node")) {
+    lightState = "unknown";
+
+    if (!http.begin(url)) {
+        message = "Could not start HTTP request";
+        return false;
+    }
+
+    http.setConnectTimeout(1500);
+    http.setTimeout(1500);
+
+    int code = http.GET();
+
+    if (code == 200) {
+        message = http.getString();
+
+        const char marker[] = "light state: ";
+        int pos = message.indexOf(marker);
+
+        if (pos >= 0) {
+            lightState = message.substring(pos + sizeof(marker) - 1);
+            lightState.trim();
+        }
+    } else {
+        message = "Node did not respond with HTTP 200";
+    }
+
+    http.end();
+    return code == 200;
+}
+
+void handleStatus() {
+    const bool hasNodeFilter = server.hasArg("node");
+    int requestedNode = 0;
+
+    if (hasNodeFilter) {
         requestedNode = server.arg("node").toInt();
 
         if (findNode(requestedNode) == nullptr) {
-            JsonDocument error;
-            error["error"] = "Unknown node ID";
-            sendJson(404, error);
+            sendError(404, "Unknown node ID");
             return;
         }
     }
 
     JsonDocument doc;
     JsonArray results = doc["nodes"].to<JsonArray>();
-
     bool allOnline = true;
 
-    for (int i = 0; i < numNodes; i++) {
-        const Node& node = nodes[i];
-
-        if (requestedNode != -1 &&
-            node.nodeID != requestedNode) {
+    for (const Node& node : nodes) {
+        if (hasNodeFilter && node.nodeID != requestedNode) {
             continue;
         }
 
-        bool online;
         String message;
         String lightState;
-
-        getNodeStatus(node, online, message, lightState);
+        bool online = getNodeStatus(node, message, lightState);
 
         JsonObject item = results.add<JsonObject>();
-
         item["node"] = node.nodeID;
         item["online"] = online;
         item["lightState"] = lightState;
         item["message"] = message;
 
-        if (!online) {
-            allOnline = false;
-        }
+        allOnline = allOnline && online;
     }
 
     doc["allOnline"] = allOnline;
     sendJson(200, doc);
 }
 
-// Node firmware accepts POST /light with form-encoded fields.
 bool sendNodeCommand(
     const Node& node,
     int lightID,
@@ -178,24 +141,18 @@ bool sendNodeCommand(
     String& response
 ) {
     HTTPClient http;
-
-    String url = "http://" + String(node.IP) + "/light";
-
-    http.setTimeout(2000);
+    String url = String("http://") + node.ip + "/light";
 
     if (!http.begin(url)) {
         response = "Could not start HTTP request";
         return false;
     }
 
-    http.addHeader(
-        "Content-Type",
-        "application/x-www-form-urlencoded"
-    );
+    http.setConnectTimeout(2000);
+    http.setTimeout(2000);
+    http.addHeader("Content-Type", "application/x-www-form-urlencoded");
 
-    String body = "light=" + String(lightID)
-                + "&state=" + state;
-
+    String body = String("light=") + lightID + "&state=" + state;
     int code = http.POST(body);
 
     if (code > 0) {
@@ -205,32 +162,21 @@ bool sendNodeCommand(
     }
 
     http.end();
-
     return code == 200;
 }
 
-// POST /control
-// JSON: {"node":1,"light":1,"state":"on"}
 void handleControl() {
     JsonDocument request;
 
-    DeserializationError error =
-        deserializeJson(request, server.arg("plain"));
-
-    if (error) {
-        JsonDocument doc;
-        doc["error"] = "Invalid JSON request body";
-        sendJson(400, doc);
+    if (deserializeJson(request, server.arg("plain"))) {
+        sendError(400, "Invalid JSON request body");
         return;
     }
 
     if (!request["node"].is<int>() ||
         !request["light"].is<int>() ||
         !request["state"].is<const char*>()) {
-        JsonDocument doc;
-        doc["error"] =
-            "Required fields: node, light, state";
-        sendJson(400, doc);
+        sendError(400, "Required fields: node, light, state");
         return;
     }
 
@@ -240,38 +186,30 @@ void handleControl() {
     state.toLowerCase();
 
     if (nodeID <= 0 || lightID <= 0) {
-        JsonDocument doc;
-        doc["error"] = "Node and light IDs must be positive";
-        sendJson(400, doc);
+        sendError(400, "Node and light IDs must be positive");
         return;
     }
 
-    if (state != "on" &&
-        state != "off" &&
-        state != "auto") {
-        JsonDocument doc;
-        doc["error"] = "State must be on, off, or auto";
-        sendJson(400, doc);
+    if (state != "on" && state != "off" && state != "auto") {
+        sendError(400, "State must be on, off, or auto");
         return;
     }
 
     const Node* node = findNode(nodeID);
 
     if (node == nullptr) {
-        JsonDocument doc;
-        doc["error"] = "Unknown node ID";
-        sendJson(404, doc);
+        sendError(404, "Unknown node ID");
         return;
     }
 
-    String response;
+    Serial.printf("[%lu ms] CONTROL node=%d light=%d state=%s\n",
+                  millis(), nodeID, lightID, state.c_str());
 
-    bool success = sendNodeCommand(
-        *node,
-        lightID,
-        state,
-        response
-    );
+    String response;
+    bool success = sendNodeCommand(*node, lightID, state, response);
+
+    Serial.printf("[%lu ms] CONTROL result=%s\n",
+                  millis(), success ? "OK" : "FAILED");
 
     JsonDocument doc;
     doc["success"] = success;
@@ -287,13 +225,9 @@ void setup() {
     Serial.begin(115200);
 
     WiFi.mode(WIFI_STA);
-
-    if (!WiFi.config(controllerIP, gateway, subnet)) {
-        Serial.println("Failed to configure static IP");
-    }
-
     WiFi.begin(ssid, password);
-    Serial.println("Connecting to WiFi...");
+    lastReconnectAttempt = millis();
+    Serial.println("Connecting to Wi-Fi...");
 
     server.on("/ping", HTTP_GET, handlePing);
     server.on("/status", HTTP_GET, handleStatus);
@@ -304,20 +238,28 @@ void setup() {
     server.on("/control", HTTP_OPTIONS, handleOptions);
 
     server.begin();
-    Serial.println("Central controller HTTP server started");
 }
 
 void loop() {
+    static bool ipPrinted = false;
+
     if (WiFi.status() != WL_CONNECTED) {
-        if (millis() - lastReconnectAttempt >=
-            reconnectInterval) {
+        ipPrinted = false;
+
+        if (millis() - lastReconnectAttempt >= reconnectInterval) {
             lastReconnectAttempt = millis();
-
-            Serial.println("WiFi disconnected. Reconnecting...");
-
-            WiFi.disconnect();
-            WiFi.begin(ssid, password);
+            Serial.println("Wi-Fi disconnected. Reconnecting...");
+            WiFi.reconnect();
         }
+
+        delay(10);
+        return;
+    }
+
+    if (!ipPrinted) {
+        Serial.print("Controller IP: ");
+        Serial.println(WiFi.localIP());
+        ipPrinted = true;
     }
 
     server.handleClient();

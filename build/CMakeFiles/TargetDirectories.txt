@@ -1193,6 +1193,13 @@
 /Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/protocol_examples_common/CMakeFiles/install.dir
 /Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/protocol_examples_common/CMakeFiles/install/local.dir
 /Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/protocol_examples_common/CMakeFiles/install/strip.dir
+/Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/espressif__cjson/CMakeFiles/__idf_espressif__cjson.dir
+/Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/espressif__cjson/CMakeFiles/edit_cache.dir
+/Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/espressif__cjson/CMakeFiles/rebuild_cache.dir
+/Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/espressif__cjson/CMakeFiles/list_install_components.dir
+/Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/espressif__cjson/CMakeFiles/install.dir
+/Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/espressif__cjson/CMakeFiles/install/local.dir
+/Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/espressif__cjson/CMakeFiles/install/strip.dir
 /Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/smart-light/CMakeFiles/__idf_smart-light.dir
 /Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/smart-light/CMakeFiles/edit_cache.dir
 /Users/minjukim/Desktop/SmartHomeSystem/build/esp-idf/smart-light/CMakeFiles/rebuild_cache.dir

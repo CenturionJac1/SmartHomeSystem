@@ -1,0 +1,276 @@
+Command: /Users/minjukim/.espressif/tools/python/v6.1/venv/bin/python /Users/minjukim/.espressif/v6.1/esp-idf/tools/idf_monitor.py -p /dev/cu.usbserial-10 -b 115200 --toolchain-prefix xtensa-esp32s3-elf- --target esp32s3 --revision 0 /Users/minjukim/Desktop/SmartHomeSystem/build/smart_light.elf /Users/minjukim/Desktop/SmartHomeSystem/build/bootloader/bootloader.elf -m '/Users/minjukim/.espressif/tools/python/v6.1/venv/bin/python' '/Users/minjukim/.espressif/v6.1/esp-idf/tools/idf.py'
+ (433) wifi:Init data frame dynamic rx buffer num: 32
+[0;32mI (433) wifi:Init static rx mgmt buffer num: 5[0m
+[0;32mI (433) wifi:Init managembuffer size: 1600[0m
+[0;32mI (453) wifi:Init static rx buffer num: 10[0m
+[0;32mI (453) wifi:Init dynamic rx buffer num: 32[0m
+[0;32mI (463) wifi_init: rx ba win: 6[0m
+[0;32mI (463) wifi_init: accept mbox: 6[0m
+[0;32mI (463) wifi_init: t�ESP-ROM:esp32s3-20210327[0m
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x2b (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x14f0
+load:0x403c8700,len:0xde4
+load:0x403cb700,len:0x2f58
+entry 0x403c8904
+[0;32mI (24) boot: ESP-IDF v6.1 2nd stage bootloader[0m
+[0;32mI (25) boot: compile time Dec  1 2026 12:52:18[0m
+[0;32mI (25) boot: Multicore bootloader[0m
+[0;32mI (25) boot: chip revision: v0.2[0m
+[0;32mI (28) boot: efuse block revision: v1.4[0m
+[0;32mI (31) boot.esp32s3: Boot SPI Speed : 80MHz[0m
+[0;32mI (35) boot.esp32s3: SPI Mode       : DIO[0m
+[0;32mI (39) boot.esp32s3: SPI Flash Size : 2MB[0m
+[0;32mI (43) boot: Enabling RNG early entropy source...[0m
+[0;32mI (47) boot: Partition Table:[0m
+[0;32mI (50) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (56) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (62) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (69) boot:  2 factory          factory app      00 00 00010000 00100000[0m
+[0;32mI (76) boot: End of partition table[0m
+[0;32mI (79) esp_image: segment 0: paddr=00010020 vaddr=3c0a0020 size=1e794h (124820) map[0m
+[0;32mI (109) esp_image: segment 1: paddr=0002e7bc vaddr=3fc97c00 size=0185ch (  6236) load[0m
+[0;32mI (111) esp_image: segment 2: paddr=00030020 vaddr=42000020 size=94ba8h (609192) map[0m
+[0;32mI (224) esp_image: segment 3: paddr=000c4bd0 vaddr=3fc9945c size=03958h ( 14680) load[0m
+[0;32mI (227) esp_image: segment 4: paddr=000c8530 vaddr=40374000 size=13bd0h ( 80848) load[0m
+[0;32mI (246) esp_image: segment 5: paddr=000dc108 vaddr=50000000 size=00024h (    36) load[0m
+[0;32mI (255) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (255) boot: Disabling RNG early entropy source...[0m
+[0;32mI (265) cpu_start: Multicore app[0m
+[0;32mI (274) cpu_start: GPIO 44 and 43 are used as console UART I/O pfi driver task: 3fcee778, prio:23, stack:6656, core=0[0m
+[0;32mI (413) ware version: e12a754[0m
+[0;32mI (413) wifi:wifi certification version: v7.0[0m
+[0;32mI (423) wifi:config NVS flash: enabled[0m
+[0;32mI (423) wifi:config nano formatting: disabled[0m
+[0;32mI (433) wifi:Init data frame dynamic rx buffer num: 32[0m
+[0;32mI (433) wifi:Init static rx mgmt buffer num: 5[0m
+[0;32mI (433) wifi:Init management short buffer num: 32[0m
+[0;32mI (443) wifi:Init dynamic tx buffer num: 32[0m
+[0;32mI (443) wifi:Init static tx FG buffer num: 2[0m
+[0;32mI (453) wifi:Init static rx buffer size: 1600[0m
+[0;32mI (453) wifi:Init static rx buffer num: 10[0m
+[0;32mI (453) wifi:Init dynamic rx buffer num: 32[0m
+[0;32mI (463) wifi_init: rx ba win: 6[0m
+[0;32mI (463) wifi_init: accept mbox: 6[0m
+[0;32mI (463) wifi_init: tcpip mbox: 32[0m
+[0;32mI (473) wifi_init: udp mbox: 6[0m
+[0;32mI (473) wifi_init: tcp mbox: 6[0m
+[0;32mI (473) wifi_init: tcp tx win: 5760[0m
+[0;32mI (483) wifi_init: tcp rx win: 5760[0m
+[0;32mI (483) wifi_init: tcp mss: 1440[0m
+[0;32mI (483) wifi_init: WiFi IRAM OP enabled[0m
+[0;32mI (493) wifi_init: WiFi RX IRAM OP enabled[0m
+[0;32mI (493) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10[0m
+[0;32mI (533) phy_init: Saving new calibration data due to checksum failure or outdated calibration data, mode(0)[0m
+[0;32mI (543) wifi:mode : sta (a4:cb:8f:e1:e2:0c)[0m
+[0;32mI (543) wifi:enable tsf[0m
+[0;32mI (553) example_connect: Connecting to 김민주의 iPhone...[0m
+[0;33mW (553) wifi:Password length matches WPA2 standards, authmode threshold changes from OPEN to WPA2[0m
+[0;32mI (563) example_connect: Waiting for IP(s)[0m
+[0;33mW (2973) NODE: Wi-Fi disconnected[0m
+[0;32mI (2973) example_connect: Wi-Fi disconnected 201, trying to reconnect...[0m
+[0;32mI (5453) wifi:new:<6,0>, old:<1,0>, ap:<255,255>, sta:<6,0>, prof:1, snd_ch_cfg:0x0[0m
+[0;32mI (5453) wifi:state: init -> auth (0xb0)[0m
+[0;32mI (6453) wifi:state: auth -> init (0x200)[0m
+[0;33mW (6453) NODE: Wi-Fi disconnected[0m
+[0;32mI (6453) example_connect: Wi-Fi disconnected 2, trying to reconnect...[0m
+[0;32mI (8863) wifi:state: init -> auth (0xb0)[0m
+[0;32mI (8893) wifi:state: auth -> assoc (0x0)[0m
+[0;32mI (8903) wifi:state: assoc -> run (0x10)[0m
+[0;32mI (8933) wifi:connected with 김민주의 iPhone, aid = 19, channel 6, BW20, bssid = 92:77:30:dd:d6:c7[0m
+[0;32mI (8933) wifi:security: WPA2-PSK, phy: bgn, rssi: -43, cipher(pairwise:0x3, group:0x3), pmf:0[0m
+[0;32mI (8933) wifi:pm start, type: 1[0m
+
+[0;32mI (8943) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us[0m
+[0;32mI (8953) wifi:set rx beacon pti, rx_bcn_pti: 0, bcn_timeout: 25000, mt_pti: 0, mt_time: 10000[0m
+[0;32mI (8993) wifi:AP's beacon interval = 102400 us, DTIM period = 1[0m
+[0;32mI (9103) wifi:<ba-add>idx:0 (ifx:0, 92:77:30:dd:d6:c7), tid:0, ssn:1088, winSize:64[0m
+[0;32mI (9103) wifi:<ba-add>idx:1 (ifx:0, 92:77:30:dd:d6:c7), tid:2, ssn:3961, winSize:64[0m
+[0;32mI (10403) example_connect: Got IPv6 event: Interface "example_netif_sta" address: fe80:0000:0000:0000:a6cb:8fff:fee1:e20c, type: ESP_IP6_ADDR_IS_LINK_LOCAL[0m
+[0;32mI (11403) example_connect: Got IPv6 event: Interface "example_netif_sta" address: 2607:fb91:1dc0:790b:a6cb:8fff:fee1:e20c, type: ESP_IP6_ADDR_IS_GLOBAL[0m
+[0;32mI (11863) NODE: Wi-Fi connected and IP acquired[0m
+[0;32mI (11863) NODE: Starting node HTTP server[0m
+[0;32mI (11863) NODE: Node HTTP server started[0m
+[0;32mI (11863) NODE: Endpoints: GET /ping, POST /light[0m
+[0;32mI (11863) esp_netif_handlers: example_netif_sta ip: 172.20.10.3, mask: 255.255.255.240, gw: 172.20.10.1[0m
+[0;32mI (11873) example_connect: Got IPv4 event: Interface "example_netif_sta" address: 172.20.10.3[0m
+[0;32mI (11883) example_common: Connected to example_netif_sta[0m
+[0;32mI (11883) example_common: - IPv4 address: 172.20.10.3,[0m
+[0;32mI (11893) example_common: - IPv6 address: fe80:0000:0000:0000:a6cb:8fff:fee1:e20c, type: ESP_IP6_ADDR_IS_LINK_LOCAL[0m
+[0;32mI (11903) example_common: - IPv6 address: 2607:fb91:1dc0:790b:a6cb:8fff:fee1:e20c, type: ESP_IP6_ADDR_IS_GLOBAL[0m
+[0;32mI (11913) main: Wi-Fi connection established[0m
+[0;32mI (11913) main: PIR: NO MOTION[0m
+[0;32mI (20323) main: PIR: MOTION DETECTED[0m
+[0;32mI (22623) main: PIR: NO MOTION[0m
+[0;32mI (26223) main: PIR: MOTION DETECTED[0m
+[0;32mI (43823) main: PIR: NO MOTION[0m
+[0;32mI (49023) main: PIR: MOTION DETECTED[0m
+[0;32mI (59023) main: PIR: NO MOTION[0m
+[0;32mI (61623) main: PIR: MOTION DETECTED[0m
+[0;32mI (71323) main: PIR: NO MOTION[0m
+[0;32mI (76523) main: PIR: MOTION DETECTED[0m
+[0;32mI (100523) main: PIR: NO MOTION[0m
+[0;32mI (109023) main: PIR: MOTION DETECTED[0m
+[0;32mI (114823) main: PIR: NO MOTION[0m
+[0;32mI (118223) main: PIR: MOTION DETECTED[0m
+[0;32mI (121523) main: PIR: NO MOTION[0m
+[0;32mI (124923) main: PIR: MOTION DETECTED[0m
+[0;32mI (133523) main: PIR: NO MOTION[0m
+[0;32mI (136323) main: PIR: MOTION DETECTED[0m
+[0;32mI (143723) main: PIR: NO MOTION[0m
+[0;32mI (146023) main: PIR: MOTION DETECTED[0m
+[0;32mI (173823) main: PIR: NO MOTION[0m
+[0;32mI (182023) main: PIR: MOTION DETECTED[0m
+[0;32mI (184123) main: PIR: NO MOTION[0m
+[0;32mI (189023) main: PIR: MOTION DETECTED[0m
+[0;32mI (193023) main: PIR: NO MOTION[0m
+[0;32mI (195923) main: PIR: MOTION DETECTED[0m
+[0;32mI (201023) main: PIR: NO MOTION[0m
+[0;32mI (203823) main: PIR: MOTION DETECTED[0m
+[0;32mI (205923) main: PIR: NO MOTION[0m
+[0;32mI (209123) main: PIR: MOTION DETECTED[0m
+[0;32mI (211323) main: PIR: NO MOTION[0m
+[0;32mI (217223) main: PIR: MOTION DETECTED[0m
+[0;32mI (219423) main: PIR: NO MOTION[0m
+[0;32mI (222123) main: PIR: MOTION DETECTED[0m
+[0;32mI (224323) main: PIR: NO MOTION[0m
+[0;32mI (235123) main: PIR: MOTION DETECTED[0m
+[0;32mI (237323) main: PIR: NO MOTION[0m
+[0;32mI (242423) main: PIR: MOTION DETECTED[0m
+[0;32mI (246123) main: PIR: NO MOTION[0m
+[0;32mI (250723) main: PIR: MOTION DETECTED[0m
+[0;32mI (257123) main: PIR: NO MOTION[0m
+[0;32mI (261923) main: PIR: MOTION DETECTED[0m
+[0;32mI (264023) main: PIR: NO MOTION[0m
+[0;32mI (271723) main: PIR: MOTION DETECTED[0m
+[0;32mI (274423) main: PIR: NO MOTION[0m
+[0;32mI (276623) main: PIR: MOTION DETECTED[0m
+[0;32mI (285023) main: PIR: NO MOTION[0m
+[0;32mI (288523) main: PIR: MOTION DETECTED[0m
+[0;32mI (292123) main: PIR: NO MOTION[0m
+[0;32mI (298223) main: PIR: MOTION DETECTED[0m
+[0;32mI (300323) main: PIR: NO MOTION[0m
+[0;32mI (307423) main: PIR: MOTION DETECTED[0m
+[0;32mI (309623) main: PIR: NO MOTION[0m
+[0;32mI (313023) main: PIR: MOTION DETECTED[0m
+[0;32mI (315223) main: PIR: NO MOTION[0m
+[0;32mI (330523) main: PIR: MOTION DETECTED[0m
+[0;32mI (339023) main: PIR: NO MOTION[0m
+[0;32mI (345523) main: PIR: MOTION DETECTED[0m
+[0;32mI (360423) main: PIR: NO MOTION[0m
+[0;32mI (364723) main: PIR: MOTION DETECTED[0m
+[0;32mI (366923) main: PIR: NO MOTION[0m
+[0;32mI (370223) main: PIR: MOTION DETECTED[0m
+[0;32mI (372423) main: PIR: NO MOTION[0m
+[0;32mI (375723) main: PIR: MOTION DETECTED[0m
+[0;32mI (379323) main: PIR: NO MOTION[0m
+[0;32mI (387223) main: PIR: MOTION DETECTED[0m
+[0;32mI (393423) main: PIR: NO MOTION[0m
+[0;32mI (396823) main: PIR: MOTION DETECTED[0m
+[0;32mI (399023) main: PIR: NO MOTION[0m
+[0;32mI (418423) main: PIR: MOTION DETECTED[0m
+[0;32mI (423323) main: PIR: NO MOTION[0m
+[0;32mI (447823) main: PIR: MOTION DETECTED[0m
+[0;32mI (452823) main: PIR: NO MOTION[0m
+[0;32mI (459323) main: PIR: MOTION DETECTED[0m
+[0;32mI (461423) main: PIR: NO MOTION[0m
+[0;32mI (488723) main: PIR: MOTION DETECTED[0m
+[0;32mI (508923) main: PIR: NO MOTION[0m
+[0;32mI (513123) main: PIR: MOTION DETECTED[0m
+[0;32mI (516523) main: PIR: NO MOTION[0m
+[0;32mI (521223) main: PIR: MOTION DETECTED[0m
+[0;32mI (528023) main: PIR: NO MOTION[0m
+[0;32mI (535323) main: PIR: MOTION DETECTED[0m
+[0;32mI (542723) main: PIR: NO MOTION[0m
+[0;32mI (561623) main: PIR: MOTION DETECTED[0m
+[0;32mI (568223) main: PIR: NO MOTION[0m
+[0;32mI (575823) main: PIR: MOTION DETECTED[0m
+[0;32mI (578023) main: PIR: NO MOTION[0m
+[0;32mI (583323) main: PIR: MOTION DETECTED[0m
+[0;33mW (2983) NODE: Wi-Fi disconnected[0m
+[0;32mI (2983) example_connect: Wi-Fi disconnected 201, trying to reconnect...[0m
+[0;32mI (5463) wifi:new:<6,0>, old:<1,0>, ap:<255,255>, sta:<6,0>, prof:1, snd_ch_cfg:0x0[0m
+[0;32mI (5463) wifi:state: init -> auth (0xb0)[0m
+[0;32mI (5483) wifi:state: auth -> assoc (0x0)[0m
+[0;32mI (5493) wifi:state: assoc -> run (0x10)[0m
+[0;32mI (5513) wifi:connected with 김민주의 iPhone, aid = 19, channel 6, BW20, bssid = 92:77:30:dd:d6:c7[0m
+[0;32mI (5513) wifi:security: WPA2-PSK, phy: bgn, rssi: -37, cipher(pairwise:0x3, group:0x3), pmf:0[0m
+[0;32mI (5523) wifi:pm start, type: 1[0m
+
+[0;32mI (5523) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us[0m
+[0;32mI (5533) wifi:set rx beacon pti, rx_bcn_pti: 0, bcn_timeout: 25000, mt_pti: 0, mt_time: 10000[0m
+[0;32mI (5543) wifi:AP's beacon interval = 102400 us, DTIM period = 1[0m
+[0;32mI (5633) wifi:<ba-add>idx:0 (ifx:0, 92:77:30:dd:d6:c7), tid:0, ssn:2613, winSize:64[0m
+[0;32mI (5633) wifi:<ba-add>idx:1 (ifx:0, 92:77:30:dd:d6:c7), tid:2, ssn:3786, winSize:64[0m
+[0;32mI (7173) NODE: Wi-Fi connected and IP acquired[0m
+[0;32mI (7173) NODE: Starting node HTTP server[0m
+[0;32mI (7173) NODE: Node HTTP server started[0m
+[0;32mI (7173) NODE: Endpoints: GET /ping, POST /light[0m
+[0;32mI (7173) esp_netif_handlers: example_netif_sta ip: 172.20.10.3, mask: 255.255.255.240, gw: 172.20.10.1[0m
+[0;32mI (7183) example_connect: Got IPv4 event: Interface "example_netif_sta" address: 172.20.10.3[0m
+[0;32mI (7403) example_connect: Got IPv6 event: Interface "example_netif_sta" address: fe80:0000:0000:0000:a6cb:8fff:fee1:e20c, type: ESP_IP6_ADDR_IS_LINK_LOCAL[0m
+[0;32mI (7403) example_common: Connected to example_netif_sta[0m
+[0;32mI (7403) example_common: - IPv4 address: 172.20.10.3,[0m
+[0;32mI (7413) example_common: - IPv6 address: fe80:0000:0000:0000:a6cb:8fff:fee1:e20c, type: ESP_IP6_ADDR_IS_LINK_LOCAL[0m
+[0;32mI (7423) main: Wi-Fi connection established[0m
+[0;32mI (7423) main: PIR: MOTION DETECTED[0m
+[0;32mI (11403) example_connect: Got IPv6 event: Interface "example_netif_sta" address: 2607:fb91:1dc0:790b:a6cb:8fff:fee1:e20c, type: ESP_IP6_ADDR_IS_GLOBAL[0m
+[0;32mI (15133) main: PIR: NO MOTION[0m
+[0;32mI (30633) main: PIR: MOTION DETECTED[0m
+[0;32mI (32733) main: PIR: NO MOTION[0m
+[0;32mI (44633) main: PIR: MOTION DETECTED[0m
+[0;32mI (49533) main: PIR: NO MOTION[0m
+[0;32mI (55233) main: PIR: MOTION DETECTED[0m
+[0;32mI (59533) main: PIR: NO MOTION[0m
+[0;32mI (75733) main: PIR: MOTION DETECTED[0m
+[0;32mI (85733) main: PIR: NO MOTION[0m
+[0;32mI (90833) main: PIR: MOTION DETECTED[0m
+[0;32mI (93033) main: PIR: NO MOTION[0m
+[0;32mI (108333) main: PIR: MOTION DETECTED[0m
+[0;32mI (111433) main: PIR: NO MOTION[0m
+[0;32mI (114133) main: PIR: MOTION DETECTED[0m
+[0;32mI (117633) main: PIR: NO MOTION[0m
+[0;32mI (129403) example_connect: Got IPv6 event: Interface "example_netif_sta" address: 2607:fb90:8b61:b940:a6cb:8fff:fee1:e20c, type: ESP_IP6_ADDR_IS_GLOBAL[0m
+[0;32mI (132933) main: PIR: MOTION DETECTED[0m
+[0;32mI (136833) main: PIR: NO MOTION[0m
+[0;32mI (145233) main: PIR: MOTION DETECTED[0m
+[0;32mI (150533) main: PIR: NO MOTION[0m
+[0;32mI (156833) main: PIR: MOTION DETECTED[0m
+[0;32mI (162833) main: PIR: NO MOTION[0m
+[0;32mI (165433) main: PIR: MOTION DETECTED[0m
+[0;32mI (176533) main: PIR: NO MOTION[0m
+[0;32mI (179833) main: PIR: MOTION DETECTED[0m
+[0;32mI (185533) main: PIR: NO MOTION[0m
+[0;32mI (188433) main: PIR: MOTION DETECTED[0m
+[0;32mI (190533) main: PIR: NO MOTION[0m
+[0;32mI (193833) main: PIR: MOTION DETECTED[0m
+[0;32mI (196033) main: PIR: NO MOTION[0m
+[0;32mI (210133) main: PIR: MOTION DETECTED[0m
+[0;32mI (213733) main: PIR: NO MOTION[0m
+[0;32mI (216133) main: PIR: MOTION DETECTED[0m
+[0;32mI (220833) main: PIR: NO MOTION[0m
+[0;32mI (224133) main: PIR: MOTION DETECTED[0m
+[0;32mI (235433) main: PIR: NO MOTION[0m
+[0;32mI (237833) main: PIR: MOTION DETECTED[0m
+[0;32mI (247933) main: PIR: NO MOTION[0m
+[0;32mI (251733) main: PIR: MOTION DETECTED[0m
+[0;32mI (253933) main: PIR: NO MOTION[0m
+[0;32mI (257133) main: PIR: MOTION DETECTED[0m
+[0;32mI (260833) main: PIR: NO MOTION[0m
+[0;32mI (264033) main: PIR: MOTION DETECTED[0m
+[0;32mI (270333) main: PIR: NO MOTION[0m
+[0;32mI (275133) main: PIR: MOTION DETECTED[0m
+[0;32mI (279033) main: PIR: NO MOTION[0m
+[0;32mI (282233) main: PIR: MOTION DETECTED[0m
+[0;32mI (284333) main: PIR: NO MOTION[0m
+[0;32mI (289233) main: PIR: MOTION DETECTED[0m
+[0;32mI (291433) main: PIR: NO MOTION[0m
+[0;32mI (294833) main: PIR: MOTION DETECTED[0m
+[0;32mI (301333) main: PIR: NO MOTION[0m
+[0;32mI (307133) main: PIR: MOTION DETECTED[0m
+[0;32mI (309333) main: PIR: NO MOTION[0m
+[0;32mI (316333) main: PIR: MOTION DETECTED[0m
+[0;32mI (318633) main: PIR: NO MOTION[0m
+[0;32mI (323133) main: PIR: MOTION DETECTED

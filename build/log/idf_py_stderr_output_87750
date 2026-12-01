@@ -1,0 +1,11 @@
+Command: cmake -G Ninja -B /Users/minjukim/Desktop/SmartHomeSystem/build -DPYTHON_DEPS_CHECKED=1 -DPYTHON=/Users/minjukim/.espressif/tools/python/v6.1/venv/bin/python -DESP_PLATFORM=1 -DCCACHE_ENABLE=False /Users/minjukim/Desktop/SmartHomeSystem
+CMake Error at /Users/minjukim/.espressif/v6.1/esp-idf/tools/cmake/build.cmake:380 (message):
+  Failed to resolve component 'node' required by component 'smart-light':
+  unknown name.
+Call Stack (most recent call first):
+  /Users/minjukim/.espressif/v6.1/esp-idf/tools/cmake/build.cmake:423 (__build_resolve_and_add_req)
+  /Users/minjukim/.espressif/v6.1/esp-idf/tools/cmake/build.cmake:784 (__build_expand_requirements)
+  /Users/minjukim/.espressif/v6.1/esp-idf/tools/cmake/project.cmake:868 (idf_build_process)
+  CMakeLists.txt:10 (project)
+
+
