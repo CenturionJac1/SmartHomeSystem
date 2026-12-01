@@ -3,990 +3,4030 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>My Smart Home</title>
 
 <style>
 :root {
-  --background: #f5f7fb;
-  --surface: #ffffff;
-  --text: #1f2937;
-  --muted: #7b8494;
-  --border: #e8edf4;
-  --primary: #2563eb;
-  --green: #22a06b;
+    --bg: #f3f5f9;
+    --card: #ffffff;
+    --text: #182338;
+    --muted: #8490a3;
+    --border: #e7ebf2;
+    --blue: #4169e1;
+    --green: #239b72;
+    --red: #dc5260;
 }
 
 * {
-  box-sizing: border-box;
+    box-sizing: border-box;
 }
 
 body {
-  margin: 0;
-  background: var(--background);
-  color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont,
-    "Segoe UI", Arial, sans-serif;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont,
+        "Segoe UI", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
 }
 
-/* HEADER */
-
-header {
-  background: white;
-  border-bottom: 1px solid var(--border);
-  padding: 25px 20px;
-}
-
-.header-inner {
-  max-width: 850px;
-  margin: auto;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-
-h1 {
-  margin: 0;
-  font-size: 27px;
-  letter-spacing: -0.6px;
-}
-
-.subtitle {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.connection {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-.connection-dot {
-  width: 9px;
-  height: 9px;
-  background: #9ca3af;
-  border-radius: 50%;
-}
-
-.connection-dot.online {
-  background: #22c55e;
-}
-
-.connection-dot.offline {
-  background: #ef4444;
-}
-
-#connection {
-  font-weight: 600;
-  color: #64748b;
-  font-size: 13px;
-}
-
-#connection.online {
-  color: #15803d;
-}
-
-#connection.offline {
-  color: #b91c1c;
-}
-
-/* MAIN */
-
-main {
-  max-width: 850px;
-  margin: 30px auto;
-  padding: 0 18px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
-}
-
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 17px;
-  padding: 24px;
-  box-shadow: 0 3px 14px rgba(0,0,0,0.025);
-}
-
-.full {
-  grid-column: 1 / -1;
-}
-
-.card-header {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 23px;
-}
-
-.icon {
-  width: 47px;
-  height: 47px;
-  border-radius: 13px;
-  background: #eff6ff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24px;
-  flex-shrink: 0;
-}
-
-.icon.purple {
-  background: #f5f3ff;
-}
-
-.icon.green {
-  background: #ecfdf5;
-}
-
-.card-title {
-  flex: 1;
-  min-width: 0;
-}
-
-.card-title h2 {
-  margin: 0 0 5px;
-  font-size: 18px;
-  font-weight: 650;
-}
-
-.card-title p {
-  margin: 0;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-/* LIGHT */
-
-.pill {
-  background: #f1f5f9;
-  color: #64748b;
-  padding: 7px 13px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.light-output {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 18px;
-  font-size: 14px;
-}
-
-.light-output span:first-child {
-  color: var(--muted);
-}
-
-#light {
-  font-weight: 650;
-}
-
-.controls {
-  display: flex;
-  gap: 6px;
-}
-
-.light-controls {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  background: #f1f5f9;
-  padding: 5px;
-  border-radius: 11px;
+button, input, select {
+    font: inherit;
 }
 
 button {
-  font-family: inherit;
-  cursor: pointer;
-  transition: background .15s ease,
-    color .15s ease;
+    cursor: pointer;
+    transition: .18s ease;
 }
 
-.light-controls button {
-  border: 0;
-  background: transparent;
-  padding: 12px 10px;
-  border-radius: 8px;
-  color: #64748b;
-  font-size: 14px;
-  font-weight: 600;
+button:hover:not(:disabled) {
+    filter: brightness(.96);
 }
 
-.light-controls button.active {
-  background: white;
-  color: var(--primary);
-  box-shadow: 0 1px 5px rgba(0,0,0,0.08);
-}
-
-.light-controls button:hover:not(:disabled):not(.active) {
-  background: #e2e8f0;
-}
-
-.motion-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  border-top: 1px solid var(--border);
-  margin-top: 22px;
-  padding-top: 19px;
-  font-size: 14px;
-}
-
-.motion-label {
-  color: var(--muted);
-}
-
-#motion {
-  font-weight: 600;
-  text-align: right;
-}
-
-/* OUTLET / HUMIDIFIER */
-
-.device-status {
-  color: var(--muted);
-  font-size: 14px;
-  margin-bottom: 18px;
-}
-
-.device-status strong {
-  color: var(--text);
-}
-
-.device-controls {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
-}
-
-.device-controls button {
-  padding: 11px 12px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: #f8fafc;
-  color: #64748b;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.device-controls button.active {
-  background: var(--primary);
-  color: white;
-  border-color: var(--primary);
-}
-
-.device-controls button:hover:not(:disabled):not(.active) {
-  background: #e2e8f0;
+button:active:not(:disabled) {
+    transform: scale(.97);
 }
 
 button:disabled {
-  opacity: .45;
-  cursor: not-allowed;
+    opacity: .45;
+    cursor: not-allowed;
 }
 
-/* SOIL MOISTURE */
-
-.moisture-value {
-  font-size: 29px;
-  font-weight: 700;
-  white-space: nowrap;
+[hidden] {
+    display: none !important;
 }
 
-.progress {
-  width: 100%;
-  height: 11px;
-  background: #e9eef4;
-  border-radius: 20px;
-  overflow: hidden;
-  margin-top: 8px;
+.app {
+    max-width: 1100px;
+    margin: auto;
+    padding: 36px 24px;
+}
+
+.header, .brand, .actions, .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.header {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+}
+
+.actions {
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.brand-icon {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border-radius: 17px;
+    background: var(--blue);
+    color: white;
+}
+
+h1 {
+    margin: 0;
+    font-size: 28px;
+    letter-spacing: -1px;
+}
+
+.subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+.btn {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: white;
+    color: var(--text);
+    padding: 11px 16px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.primary {
+    background: var(--blue);
+    color: white;
+    border-color: var(--blue);
+}
+
+.danger {
+    color: var(--red);
+}
+
+.danger-solid {
+    background: var(--red);
+    border-color: var(--red);
+    color: white;
+}
+
+.overview {
+    background: linear-gradient(
+        120deg, #23365c, #4169c5
+    );
+    color: white;
+    border-radius: 25px;
+    padding: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-bottom: 30px;
+    box-shadow: 0 8px 25px #23365c16;
+}
+
+.overview h2 {
+    margin: 8px 0;
+    font-size: 26px;
+    letter-spacing: -.5px;
+}
+
+.overview p {
+    margin: 0;
+    color: #c5d3f1;
+    font-size: 14px;
+}
+
+.overview-stats {
+    display: flex;
+    gap: 32px;
+}
+
+.stat-number {
+    font-size: 30px;
+    font-weight: 650;
+}
+
+.stat-label {
+    color: #c5d3f1;
+    font-size: 12px;
+}
+
+.connection {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: #e2eaff;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    background: #a8b4c9;
+    border-radius: 50%;
+}
+
+.dot.online {
+    background: #6ee7ad;
+    box-shadow: 0 0 10px #6ee7ad66;
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 20px 0 16px;
+}
+
+.section-header h2 {
+    font-size: 20px;
+    margin: 0;
+}
+
+.section-header span {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 23px;
+    box-shadow: 0 4px 18px #17243a05;
+    min-width: 0;
+}
+
+.card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+}
+
+.card-actions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.remove-icon {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: white;
+    color: #a0aabc;
+    display: grid;
+    place-items: center;
+}
+
+.remove-icon:hover {
+    background: #fff0f1;
+    color: var(--red);
+    border-color: #f8d6da;
+}
+
+.remove-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+.device-icon {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 15px;
+}
+
+.device-icon.light {
+    color: #bd8b25;
+    background: #fff3d7;
+}
+
+.device-icon.outlet {
+    color: #4169e1;
+    background: #edf1ff;
+}
+
+.device-icon.humidifier {
+    color: #288eae;
+    background: #e7f6fc;
+}
+
+.device-icon.soil {
+    color: #3c9b68;
+    background: #e9f7ed;
+}
+
+svg {
+    width: 25px;
+    height: 25px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.badge {
+    background: #f0f2f6;
+    color: #7a879a;
+    border-radius: 30px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.badge.online {
+    color: #22845f;
+    background: #e7f7ee;
+}
+
+.device-type {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.device-name {
+    font-size: 21px;
+    margin: 5px 0 18px;
+    font-weight: 650;
+    letter-spacing: -.4px;
+    overflow-wrap: anywhere;
+}
+
+.value {
+    font-size: 32px;
+    font-weight: 650;
+    letter-spacing: -1px;
+}
+
+.value.on {
+    color: var(--green);
+}
+
+.label {
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+
+.row {
+    justify-content: space-between;
+}
+
+.divider {
+    height: 1px;
+    background: var(--border);
+    margin: 19px 0;
+}
+
+.control-group {
+    display: flex;
+    gap: 5px;
+    background: #f1f3f7;
+    padding: 5px;
+    border-radius: 13px;
+    margin: 15px 0;
+}
+
+.control-group button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: #7c889b;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.control-group button.active {
+    background: white;
+    color: var(--blue);
+    box-shadow: 0 2px 7px #17243a0d;
+}
+
+.switch {
+    width: 48px;
+    height: 27px;
+    border: none;
+    border-radius: 30px;
+    background: #dce1ea;
+    padding: 3px;
+    display: flex;
+    align-items: center;
+}
+
+.switch::after {
+    content: "";
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 2px 4px #00000015;
+    transition: transform .2s;
+}
+
+.switch.on {
+    background: var(--blue);
+}
+
+.switch.on::after {
+    transform: translateX(21px);
+}
+
+.detail {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.metric-panel {
+    background: #f7f9fc;
+    padding: 16px;
+    border-radius: 14px;
+    margin-top: 15px;
+}
+
+.metric-panel .value {
+    font-size: 25px;
+}
+
+.timer-title {
+    font-size: 14px;
+    font-weight: 650;
+    margin-bottom: 12px;
+}
+
+.timer-fields {
+    display: flex;
+    gap: 8px;
+}
+
+input, select {
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    color: var(--text);
+    background: #f8f9fc;
+    font-size: 13px;
+}
+
+input:focus, select:focus {
+    outline: 2px solid #4169e140;
+    border-color: var(--blue);
+}
+
+.timer-fields input {
+    flex: 1;
+    width: 70px;
+}
+
+.timer-fields select {
+    width: 105px;
+}
+
+.full {
+    width: 100%;
+    margin-top: 10px;
+}
+
+.timer-status {
+    margin-top: 13px;
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.timer-status.running {
+    color: var(--blue);
+    font-weight: 600;
+}
+
+.progress-track {
+    height: 12px;
+    border-radius: 20px;
+    background: #eaf0eb;
+    overflow: hidden;
+    margin: 18px 0 10px;
 }
 
 .progress-fill {
-  width: 0%;
-  height: 100%;
-  background: var(--green);
-  border-radius: 20px;
-  transition: width .35s ease;
+    height: 100%;
+    border-radius: 20px;
+    background: linear-gradient(
+        90deg, #78c79a, #34976a
+    );
+    transition: width .3s;
 }
 
-.moisture-description {
-  margin-top: 12px;
-  color: var(--muted);
-  font-size: 13px;
+.edit-panel {
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+    padding-top: 16px;
 }
 
-/* MESSAGES */
-
-.message {
-  min-height: 0;
-  font-size: 13px;
-  color: #64748b;
-  line-height: 1.5;
+.edit-panel input {
+    width: 100%;
 }
 
-.message:not(:empty) {
-  margin-top: 14px;
+.edit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
 }
 
-/* Hidden technical information.
-   Elements remain available to existing JS. */
-
-.technical {
-  display: none;
-}
-
-/* MOBILE */
-
-@media (max-width: 600px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
-
-  .full {
-    grid-column: auto;
-  }
-
-  .card {
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: #14203870;
+    backdrop-filter: blur(5px);
+    display: grid;
+    place-items: center;
     padding: 20px;
-  }
+    z-index: 100;
+}
 
-  h1 {
+.dialog {
+    background: white;
+    width: 100%;
+    max-width: 490px;
+    max-height: 85vh;
+    overflow-y: auto;
+    border-radius: 25px;
+    padding: 25px;
+    box-shadow: 0 20px 70px #14203830;
+}
+
+.dialog h2 {
+    margin: 0;
     font-size: 23px;
-  }
+}
 
-  .header-inner {
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
     gap: 10px;
-  }
+    margin-top: 22px;
+}
+
+.available-device {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.available-device .info {
+    flex: 1;
+}
+
+.available-device .name {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.empty {
+    text-align: center;
+    padding: 50px 20px;
+    background: white;
+    border: 1px dashed #cbd5e1;
+    border-radius: 22px;
+}
+
+.notice {
+    padding: 13px 16px;
+    background: #fff4db;
+    color: #987021;
+    border-radius: 12px;
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+.toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #23324b;
+    color: white;
+    padding: 14px 20px;
+    border-radius: 13px;
+    font-size: 13px;
+    max-width: 90%;
+    z-index: 200;
+    box-shadow: 0 5px 20px #00000020;
+}
+
+.toast.error {
+    background: #a83240;
+}
+
+footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    margin: 32px 0 10px;
+}
+
+@media (max-width: 650px) {
+    .app {
+        padding: 20px 15px;
+    }
+
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    .overview {
+        padding: 22px;
+    }
+
+    .overview-stats {
+        gap: 24px;
+    }
+
+    h1 {
+        font-size: 24px;
+    }
+
+    .card {
+        padding: 20px;
+    }
 }
 </style>
 </head>
 
 <body>
 
-<header>
-  <div class="header-inner">
+<main class="app">
 
-    <div>
-      <h1>My Smart Home</h1>
-      <p class="subtitle">Home controls</p>
+    <header class="header">
+
+        <div class="brand">
+
+            <div class="brand-icon">
+                <svg viewBox="0 0 24 24">
+                    <path d="M3 10L12 3L21 10"/>
+                    <path d="M5 9V21H19V9"/>
+                    <path d="M9 21V14H15V21"/>
+                </svg>
+            </div>
+
+            <div>
+                <h1>My Smart Home</h1>
+                <div class="subtitle">
+                    Your home, connected.
+                </div>
+            </div>
+
+        </div>
+
+        <div class="actions">
+
+            <button class="btn" id="demoBtn" hidden>
+                Start local demo
+            </button>
+
+            <button class="btn" id="editBtn">
+                Edit layout
+            </button>
+
+            <button class="btn primary" id="addBtn">
+                + Add Device
+            </button>
+
+        </div>
+
+    </header>
+
+    <section class="overview">
+
+        <div>
+
+            <div class="connection">
+                <span class="dot" id="connectionDot"></span>
+                <span id="connectionText">
+                    Connecting...
+                </span>
+            </div>
+
+            <h2>Home Overview</h2>
+
+            <p>
+                Manage and customize your connected devices.
+            </p>
+
+        </div>
+
+        <div class="overview-stats">
+
+            <div>
+                <div class="stat-number" id="totalCount">0</div>
+                <div class="stat-label">My devices</div>
+            </div>
+
+            <div>
+                <div class="stat-number" id="onlineCount">0</div>
+                <div class="stat-label">Online</div>
+            </div>
+
+            <div>
+                <div class="stat-number" id="activeCount">0</div>
+                <div class="stat-label">Active</div>
+            </div>
+
+        </div>
+
+    </section>
+
+    <div class="notice" id="demoNotice" hidden>
+        Local demonstration mode — simulated devices only.
+        No physical hardware commands are sent.
     </div>
 
-    <div class="connection">
-      <span id="connectionDot"
-            class="connection-dot"></span>
-      <span id="connection">CHECKING...</span>
-    </div>
+    <div class="section-header">
 
-  </div>
-</header>
+        <h2>My Devices</h2>
 
-<main>
-
-<div class="grid">
-
-  <!-- SMART LIGHT -->
-
-  <section class="card full">
-
-    <div class="card-header">
-
-      <div class="icon">💡</div>
-
-      <div class="card-title">
-        <h2>Smart Light</h2>
-        <p>Lighting control</p>
-      </div>
-
-      <span id="lightModeBadge" class="pill">
-        Unknown
-      </span>
-
-    </div>
-
-    <div class="light-output">
-      <span>Light status</span>
-      <strong id="light">UNKNOWN</strong>
-    </div>
-
-    <div class="controls light-controls">
-
-      <button data-mode="off">
-        Off
-      </button>
-
-      <button data-mode="on">
-        On
-      </button>
-
-      <button data-mode="auto">
-        Auto
-      </button>
-
-    </div>
-
-    <div class="motion-row">
-      <span class="motion-label">
-        Motion sensor
-      </span>
-
-      <span id="motion">
-        UNKNOWN
-      </span>
-    </div>
-
-    <p id="lightMessage"
-       class="message"
-       role="status"
-       aria-live="polite"></p>
-
-  </section>
-
-  <!-- SMART OUTLET -->
-
-  <section class="card">
-
-    <div class="card-header">
-
-      <div class="icon">🔌</div>
-
-      <div class="card-title">
-        <h2>Smart Outlet</h2>
-        <p>Power control</p>
-      </div>
-
-    </div>
-
-    <div class="device-status">
-      Status:
-      <strong id="outlet">UNKNOWN</strong>
-    </div>
-
-    <div class="controls device-controls">
-
-      <button data-device="outlet"
-              data-state="on">
-        On
-      </button>
-
-      <button data-device="outlet"
-              data-state="off">
-        Off
-      </button>
+        <span id="deviceCount"></span>
 
     </div>
 
-    <p id="outletMessage"
-       class="message"
-       role="status"></p>
+    <section class="grid" id="grid"></section>
 
-  </section>
+    <div class="empty" id="empty" hidden>
 
-  <!-- HUMIDIFIER -->
+        <h2>No devices added</h2>
 
-  <section class="card">
+        <p class="detail">
+            Add a device to customize your smart home.
+        </p>
 
-    <div class="card-header">
-
-      <div class="icon purple">💧</div>
-
-      <div class="card-title">
-        <h2>Humidifier</h2>
-        <p>Humidity control</p>
-      </div>
+        <button class="btn primary" id="emptyAdd">
+            + Add Device
+        </button>
 
     </div>
 
-    <div class="device-status">
-      Status:
-      <strong id="humidifier">UNKNOWN</strong>
-    </div>
-
-    <div class="controls device-controls">
-
-      <button data-device="humidifier"
-              data-state="on">
-        On
-      </button>
-
-      <button data-device="humidifier"
-              data-state="off">
-        Off
-      </button>
-
-    </div>
-
-    <p id="humidifierMessage"
-       class="message"
-       role="status"></p>
-
-  </section>
-
-  <!-- PLANT MONITOR -->
-
-  <section class="card full">
-
-    <div class="card-header">
-
-      <div class="icon green">🌱</div>
-
-      <div class="card-title">
-        <h2>Plant Monitor</h2>
-        <p>Soil moisture</p>
-      </div>
-
-      <div id="soil" class="moisture-value">
-        UNKNOWN
-      </div>
-
-    </div>
-
-    <div class="progress">
-      <div id="soilBar"
-           class="progress-fill"></div>
-    </div>
-
-    <p id="soilCondition"
-       class="moisture-description">
-      Waiting for sensor data.
-    </p>
-
-  </section>
-
-</div>
-
-<!-- Hidden technical status elements.
-     Retained for JavaScript compatibility. -->
-
-<div class="technical" aria-hidden="true">
-  <span id="mode">UNKNOWN</span>
-  <span id="sensor">UNKNOWN</span>
-  <span id="address"></span>
-  <span id="httpStatus">UNKNOWN</span>
-  <span id="updated">NEVER</span>
-  <span id="apiStatus">UNKNOWN</span>
-  <span id="systemMessage"></span>
-</div>
+    <footer>
+        Smart Home System · ECE 4710
+    </footer>
 
 </main>
+
+<!-- Add Device Dialog -->
+
+<div class="overlay" id="addDialog" hidden>
+
+    <div class="dialog"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="addTitle">
+
+        <div class="row">
+
+            <h2 id="addTitle">Add Device</h2>
+
+            <button class="btn" id="closeAdd">
+                Close
+            </button>
+
+        </div>
+
+        <p class="detail">
+            Select a configured device to add to your dashboard.
+        </p>
+
+        <div id="availableList"></div>
+
+    </div>
+
+</div>
+
+<!-- Remove Device Dialog -->
+
+<div class="overlay" id="removeDialog" hidden>
+
+    <div class="dialog"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="removeTitle">
+
+        <h2 id="removeTitle">Remove Device</h2>
+
+        <p id="removeMessage" class="detail"></p>
+
+        <div class="dialog-actions">
+
+            <button class="btn" id="cancelRemove">
+                Cancel
+            </button>
+
+            <button class="btn danger-solid"
+                    id="confirmRemove">
+                Remove Device
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
 
 <script>
 'use strict';
 
-const $ = id => document.getElementById(id);
+// =====================================================
+// 1. PRECONFIGURED DEVICE REGISTRY
+// =====================================================
 
-const POLL_INTERVAL = 2000;
-const REQUEST_TIMEOUT = 5000;
+// These are frontend device IDs.
+// Map them to the actual controller IDs during integration.
 
-let commandPending = false;
-let statusPending = false;
-let connected = false;
+const REGISTRY = [
 
-const supported = {
-  light: false,
-  outlet: false,
-  humidifier: false
+    {
+        id: 'light_01',
+        type: 'light',
+        name: 'Smart Light'
+    },
+
+    {
+        id: 'outlet_01',
+        type: 'outlet',
+        name: 'Smart Outlet'
+    },
+
+    {
+        id: 'humidifier_01',
+        type: 'humidifier',
+        name: 'Humidifier 1'
+    },
+
+    {
+        id: 'humidifier_02',
+        type: 'humidifier',
+        name: 'Humidifier 2'
+    },
+
+    {
+        id: 'plant_01',
+        type: 'soil',
+        name: 'Plant Sensor'
+    }
+
+];
+
+const DEFAULT_IDS = [
+
+    'light_01',
+    'outlet_01',
+    'humidifier_01',
+    'plant_01'
+
+];
+
+const TYPES = {
+
+    light: 'Smart Light',
+
+    outlet: 'Smart Outlet',
+
+    humidifier: 'Humidifier',
+
+    soil: 'Plant Sensor'
+
 };
 
-function hasOwn(object, key) {
-  return Object.prototype.hasOwnProperty.call(object, key);
+const ICONS = {
+
+    light: `
+        <path d="M9 18H15"/>
+        <path d="M10 22H14"/>
+        <path d="M8 14C3 9 6 3 12 3
+                 C18 3 21 9 16 14L15 17H9Z"/>
+    `,
+
+    outlet: `
+        <path d="M8 3V8M16 3V8"/>
+        <path d="M6 8H18V12
+                 A6 6 0 0 1 6 12Z"/>
+        <path d="M12 18V22"/>
+    `,
+
+    humidifier: `
+        <path d="M12 2C12 2 5 11 5 15
+                 A7 7 0 0 0 19 15
+                 C19 11 12 2 12 2Z"/>
+        <path d="M8 15C8 17 9 18 11 19"/>
+    `,
+
+    soil: `
+        <path d="M12 22V12"/>
+        <path d="M12 15C3 15 3 8 3 8
+                 C10 7 12 11 12 15Z"/>
+        <path d="M12 12C12 5 17 3 21 3
+                 C21 10 17 12 12 12Z"/>
+        <path d="M5 22H19"/>
+    `
+
+};
+
+const LIVE_STORAGE = 'smart-home-live-v4';
+
+const DEMO_STORAGE = 'smart-home-demo-v4';
+
+const $ = id => document.getElementById(id);
+
+let editing = false;
+let demo = false;
+let connected = false;
+let polling = false;
+let busy = false;
+let pendingRemove = null;
+let toastTimeout = null;
+let pollPromise = null;
+
+let liveStates = new Map();
+
+const demoStates = new Map();
+
+const timerDrafts = new Map();
+
+function getDevice(id) {
+
+    return REGISTRY.find(
+        device => device.id === id
+    );
+
 }
 
-function readBoolean(value) {
-  if (value === true || value === 1 ||
-      value === 'on' || value === 'ON') {
-    return true;
-  }
 
-  if (value === false || value === 0 ||
-      value === 'off' || value === 'OFF') {
-    return false;
-  }
+// =====================================================
+// 2. DASHBOARD STORAGE
+// =====================================================
 
-  return null;
+function defaultLayout() {
+
+    return DEFAULT_IDS.map(id => ({
+
+        id,
+
+        name: getDevice(id).name
+
+    }));
+
 }
 
-function stateText(value) {
-  const state = readBoolean(value);
+function loadLayout(key) {
 
-  if (state === null) return 'UNKNOWN';
-  return state ? 'ON' : 'OFF';
+    try {
+
+        const raw = localStorage.getItem(key);
+
+        if (raw === null) {
+
+            return defaultLayout();
+
+        }
+
+        const saved = JSON.parse(raw);
+
+        if (!Array.isArray(saved)) {
+
+            return defaultLayout();
+
+        }
+
+        const seen = new Set();
+
+        return saved.filter(item => {
+
+            if (
+
+                !item ||
+
+                !getDevice(item.id) ||
+
+                seen.has(item.id)
+
+            ) {
+
+                return false;
+
+            }
+
+            seen.add(item.id);
+
+            return true;
+
+        }).map(item => ({
+
+            id: item.id,
+
+            name: String(
+                item.name || getDevice(item.id).name
+            ).slice(0, 60)
+
+        }));
+
+    } catch (error) {
+
+        return defaultLayout();
+
+    }
+
 }
+
+let layout = loadLayout(LIVE_STORAGE);
+
+function saveLayout() {
+
+    try {
+
+        localStorage.setItem(
+
+            demo ? DEMO_STORAGE : LIVE_STORAGE,
+
+            JSON.stringify(layout)
+
+        );
+
+    } catch (error) {
+
+        notify(
+            'Unable to save layout in this browser.',
+            true
+        );
+
+    }
+
+}
+
+
+// =====================================================
+// 3. UI HELPERS
+// =====================================================
+
+function el(tag, text, className) {
+
+    const node = document.createElement(tag);
+
+    if (text !== undefined) {
+
+        node.textContent = text;
+
+    }
+
+    if (className) {
+
+        node.className = className;
+
+    }
+
+    return node;
+
+}
+
+function button(text, handler, className = 'btn') {
+
+    const b = el('button', text, className);
+
+    b.type = 'button';
+
+    b.onclick = handler;
+
+    return b;
+
+}
+
+function icon(type) {
+
+    const node = el(
+
+        'div',
+
+        undefined,
+
+        'device-icon ' + type
+
+    );
+
+    node.innerHTML =
+
+        `<svg viewBox="0 0 24 24">
+            ${ICONS[type]}
+        </svg>`;
+
+    return node;
+
+}
+
+function divider() {
+
+    return el('div', undefined, 'divider');
+
+}
+
+function notify(message, error = false) {
+
+    clearTimeout(toastTimeout);
+
+    $('toast').textContent = message;
+
+    $('toast').className =
+        error ? 'toast error' : 'toast';
+
+    $('toast').hidden = false;
+
+    toastTimeout = setTimeout(() => {
+
+        $('toast').hidden = true;
+
+    }, 4000);
+
+}
+
+function asBool(value) {
+
+    if (
+
+        value === true ||
+
+        value === 1 ||
+
+        value === 'on' ||
+
+        value === 'ON'
+
+    ) {
+
+        return true;
+
+    }
+
+    if (
+
+        value === false ||
+
+        value === 0 ||
+
+        value === 'off' ||
+
+        value === 'OFF'
+
+    ) {
+
+        return false;
+
+    }
+
+    return null;
+
+}
+
+function onOff(value) {
+
+    const state = asBool(value);
+
+    return state === null
+
+        ? 'Unknown'
+
+        : state ? 'On' : 'Off';
+
+}
+
+function formatTime(seconds) {
+
+    const total = Math.max(
+        0,
+        Math.ceil(seconds)
+    );
+
+    const hours = Math.floor(total / 3600);
+
+    const minutes = Math.floor(
+        (total % 3600) / 60
+    );
+
+    const secs = total % 60;
+
+    return [hours, minutes, secs]
+
+        .map(value =>
+            String(value).padStart(2, '0')
+        )
+
+        .join(':');
+
+}
+
+function validMoisture(state) {
+
+    return Boolean(
+
+        state &&
+
+        Number.isFinite(state.percent) &&
+
+        state.percent >= 0 &&
+
+        state.percent <= 100
+
+    );
+
+}
+
+
+// =====================================================
+// 4. LOCAL DEMONSTRATION
+// =====================================================
+
+function initializeDemo() {
+
+    demoStates.clear();
+
+    REGISTRY.forEach(device => {
+
+        demoStates.set(device.id, {
+
+            mode: 'off',
+
+            output: false,
+
+            on: false,
+
+            motion: false,
+
+            light: false,
+
+            water: false,
+
+            watts: 0,
+
+            percent: 65,
+
+            timerEnd: null,
+
+            remaining_seconds: 0
+
+        });
+
+    });
+
+}
+
+function getState(id) {
+
+    return demo
+
+        ? demoStates.get(id) || null
+
+        : liveStates.get(id) || null;
+
+}
+
+// Plant Sensor is now included in Active.
+
+function isActive(device, state) {
+
+    if (!device || !state) {
+
+        return false;
+
+    }
+
+    switch (device.type) {
+
+        case 'light':
+
+            return asBool(state.output) === true;
+
+        case 'outlet':
+
+            return asBool(state.on) === true;
+
+        case 'humidifier':
+
+            return (
+
+                asBool(state.light) === true ||
+
+                asBool(state.water) === true
+
+            );
+
+        case 'soil':
+
+            return validMoisture(state);
+
+        default:
+
+            return false;
+
+    }
+
+}
+
+function updateDemoTimers() {
+
+    if (!demo) {
+
+        return false;
+
+    }
+
+    let changed = false;
+
+    REGISTRY.forEach(device => {
+
+        if (device.type !== 'outlet') {
+
+            return;
+
+        }
+
+        const state = demoStates.get(device.id);
+
+        if (!state || state.timerEnd === null) {
+
+            return;
+
+        }
+
+        state.remaining_seconds = Math.max(
+
+            0,
+
+            Math.ceil(
+
+                (state.timerEnd - Date.now()) / 1000
+
+            )
+
+        );
+
+        if (state.remaining_seconds === 0) {
+
+            state.on = false;
+
+            state.watts = 0;
+
+            state.timerEnd = null;
+
+            changed = true;
+
+            notify('Outlet timer completed.');
+
+        }
+
+    });
+
+    return changed;
+
+}
+
+
+// =====================================================
+// 5. HTTP COMMUNICATION
+// =====================================================
 
 async function request(path, options = {}) {
-  const controller = new AbortController();
 
-  const timer = setTimeout(
-    () => controller.abort(),
-    REQUEST_TIMEOUT
-  );
+    const controller = new AbortController();
 
-  try {
-    const response = await fetch(path, {
-      ...options,
-      cache: 'no-store',
-      signal: controller.signal
+    const timeout = setTimeout(
+
+        () => controller.abort(),
+
+        5000
+
+    );
+
+    try {
+
+        const response = await fetch(path, {
+
+            ...options,
+
+            cache: 'no-store',
+
+            signal: controller.signal
+
+        });
+
+        if (!response.ok) {
+
+            throw new Error(
+
+                'HTTP ' + response.status
+
+            );
+
+        }
+
+        return await response.json();
+
+    } finally {
+
+        clearTimeout(timeout);
+
+    }
+
+}
+
+
+// =====================================================
+// 6. CONTROLLER API ADAPTER
+// =====================================================
+
+// Preserve the existing light API.
+// Other devices require the final communication protocol.
+
+async function readControllerStates() {
+
+    const response = await request('/status');
+
+    const states = new Map();
+
+    const light = response.light || response;
+
+    const mode = String(
+
+        light.mode || ''
+
+    ).toLowerCase();
+
+    if (
+
+        ['off', 'on', 'auto'].includes(mode) &&
+
+        asBool(light.output) !== null
+
+    ) {
+
+        states.set('light_01', {
+
+            mode,
+
+            output: asBool(light.output),
+
+            motion: asBool(light.motion),
+
+            sensorError: light.sensorError
+
+        });
+
+    }
+
+    // TODO:
+    // Map the final controller response for:
+    //
+    // outlet_01
+    // humidifier_01
+    // humidifier_02
+    // plant_01
+    //
+    // Expected normalized frontend fields:
+    //
+    // Outlet:
+    // { on, watts, remaining_seconds }
+    //
+    // Humidifier:
+    // { light, water }
+    //
+    // Plant Sensor:
+    // { percent }
+
+    return states;
+
+}
+
+async function sendHardwareCommand(
+    id,
+    action,
+    value
+) {
+
+    if (
+
+        id === 'light_01' &&
+
+        action === 'mode' &&
+
+        ['off', 'on', 'auto'].includes(value)
+
+    ) {
+
+        const result = await request('/control', {
+
+            method: 'POST',
+
+            headers: {
+
+                'Content-Type':
+                    'application/x-www-form-urlencoded'
+
+            },
+
+            body: new URLSearchParams({
+
+                cmd: value
+
+            }).toString()
+
+        });
+
+        if (result.success !== true) {
+
+            throw new Error(
+
+                'Light command was not confirmed.'
+
+            );
+
+        }
+
+        return;
+
+    }
+
+    // TODO:
+    // Integrate the remaining device commands
+    // after the controller API is finalized.
+
+    throw new Error(
+
+        'Physical device API is not integrated yet.'
+
+    );
+
+}
+
+
+// =====================================================
+// 7. STATUS POLLING
+// =====================================================
+
+async function refreshController() {
+
+    if (demo || busy || polling) {
+
+        return;
+
+    }
+
+    polling = true;
+
+    const currentPoll = (async () => {
+
+        try {
+
+            const states =
+
+                await readControllerStates();
+
+            if (!demo) {
+
+                liveStates = states;
+
+                connected = true;
+
+            }
+
+        } catch (error) {
+
+            if (!demo) {
+
+                connected = false;
+
+                liveStates.clear();
+
+            }
+
+        }
+
+    })();
+
+    pollPromise = currentPoll;
+
+    try {
+
+        await currentPoll;
+
+    } finally {
+
+        polling = false;
+
+        pollPromise = null;
+
+        updateOverview();
+
+        refreshCards();
+
+    }
+
+}
+
+async function waitForPolling() {
+
+    if (pollPromise) {
+
+        await pollPromise;
+
+    }
+
+}
+
+
+// =====================================================
+// 8. DEVICE COMMANDS
+// =====================================================
+
+async function executeCommand(
+    id,
+    action,
+    value
+) {
+
+    const device = getDevice(id);
+
+    if (!device) {
+
+        throw new Error('Unknown device.');
+
+    }
+
+    if (!demo) {
+
+        await sendHardwareCommand(
+
+            id,
+
+            action,
+
+            value
+
+        );
+
+        return;
+
+    }
+
+    const state = demoStates.get(id);
+
+    if (!state) {
+
+        throw new Error(
+
+            'Simulation state unavailable.'
+
+        );
+
+    }
+
+    if (device.type === 'light') {
+
+        if (action === 'mode') {
+
+            state.mode = value;
+
+            state.output =
+
+                value === 'on' ||
+
+                (
+
+                    value === 'auto' &&
+
+                    state.motion
+
+                );
+
+            return;
+
+        }
+
+        if (action === 'motion') {
+
+            state.motion = Boolean(value);
+
+            if (state.mode === 'auto') {
+
+                state.output = state.motion;
+
+            }
+
+            return;
+
+        }
+
+    }
+
+    if (device.type === 'outlet') {
+
+        if (action === 'power') {
+
+            state.on = value === 'on';
+
+            state.watts = state.on ? 18.5 : 0;
+
+            if (!state.on) {
+
+                state.timerEnd = null;
+
+                state.remaining_seconds = 0;
+
+            }
+
+            return;
+
+        }
+
+        if (action === 'timer') {
+
+            if (!state.on) {
+
+                throw new Error(
+
+                    'Turn on the outlet first.'
+
+                );
+
+            }
+
+            if (
+
+                !Number.isInteger(value) ||
+
+                value <= 0 ||
+
+                value > 86400
+
+            ) {
+
+                throw new Error(
+
+                    'Invalid timer duration.'
+
+                );
+
+            }
+
+            state.timerEnd =
+
+                Date.now() + value * 1000;
+
+            state.remaining_seconds = value;
+
+            return;
+
+        }
+
+        if (action === 'cancel_timer') {
+
+            state.timerEnd = null;
+
+            state.remaining_seconds = 0;
+
+            return;
+
+        }
+
+    }
+
+    if (device.type === 'humidifier') {
+
+        if (
+
+            action === 'light' ||
+
+            action === 'water'
+
+        ) {
+
+            state[action] = value === 'on';
+
+            return;
+
+        }
+
+    }
+
+    throw new Error('Unsupported command.');
+
+}
+
+async function command(id, action, value) {
+
+    if (busy) {
+
+        notify(
+
+            'Please wait for the current operation.'
+
+        );
+
+        return;
+
+    }
+
+    busy = true;
+
+    render();
+
+    try {
+
+        await waitForPolling();
+
+        await executeCommand(
+
+            id,
+
+            action,
+
+            value
+
+        );
+
+        if (!demo) {
+
+            liveStates =
+
+                await readControllerStates();
+
+            connected = true;
+
+        }
+
+    } catch (error) {
+
+        notify(error.message, true);
+
+    } finally {
+
+        busy = false;
+
+        render();
+
+    }
+
+}
+
+
+// =====================================================
+// 9. ADD DEVICE
+// =====================================================
+
+function openAddDialog() {
+
+    if (busy) {
+
+        return;
+
+    }
+
+    renderAvailableDevices();
+
+    $('addDialog').hidden = false;
+
+}
+
+function renderAvailableDevices() {
+
+    const list = $('availableList');
+
+    list.replaceChildren();
+
+    const available = REGISTRY.filter(device =>
+
+        !layout.some(
+
+            item => item.id === device.id
+
+        )
+
+    );
+
+    if (available.length === 0) {
+
+        list.append(
+
+            el(
+
+                'p',
+
+                'All configured devices have been added.',
+
+                'detail'
+
+            )
+
+        );
+
+        return;
+
+    }
+
+    available.forEach(device => {
+
+        const row = el(
+
+            'div',
+
+            undefined,
+
+            'available-device'
+
+        );
+
+        const info = el(
+
+            'div',
+
+            undefined,
+
+            'info'
+
+        );
+
+        const state = getState(device.id);
+
+        info.append(
+
+            el('div', device.name, 'name'),
+
+            el(
+
+                'div',
+
+                device.id + ' · ' +
+
+                (
+
+                    demo
+
+                        ? 'Simulated'
+
+                        : state
+
+                            ? 'Online'
+
+                            : 'Preconfigured'
+
+                ),
+
+                'detail'
+
+            )
+
+        );
+
+        const add = button(
+
+            '+ Add',
+
+            () => addDevice(device.id),
+
+            'btn primary'
+
+        );
+
+        add.disabled = busy;
+
+        row.append(
+
+            icon(device.type),
+
+            info,
+
+            add
+
+        );
+
+        list.append(row);
+
     });
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(
-        data.error || `HTTP ${response.status}`
-      );
-    }
-
-    return data;
-
-  } catch (error) {
-    if (error.name === 'AbortError') {
-      throw new Error('Request timed out');
-    }
-
-    throw error;
-
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
-function updateButtons() {
-  document.querySelectorAll('[data-mode]').forEach(button => {
-    button.disabled =
-      !connected || !supported.light || commandPending;
-  });
+function addDevice(id) {
 
-  document.querySelectorAll('[data-device]').forEach(button => {
-    const device = button.dataset.device;
+    const device = getDevice(id);
 
-    button.disabled =
-      !connected || !supported[device] || commandPending;
-  });
-}
+    if (
 
-function updateActiveButtons() {
-  const mode = $('mode').textContent.toLowerCase();
+        busy ||
 
-  document.querySelectorAll('[data-mode]').forEach(button => {
-    const active = button.dataset.mode === mode;
+        !device ||
 
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-pressed', String(active));
-  });
+        layout.some(item => item.id === id)
 
-  ['outlet', 'humidifier'].forEach(device => {
-    const state = $(device).textContent.toLowerCase();
+    ) {
 
-    document.querySelectorAll(
-      `[data-device="${device}"]`
-    ).forEach(button => {
-      const active =
-        state !== 'unknown' &&
-        button.dataset.state === state;
+        return;
 
-      button.classList.toggle('active', active);
-      button.setAttribute('aria-pressed', String(active));
+    }
+
+    layout.push({
+
+        id,
+
+        name: device.name
+
     });
-  });
 
-  // Update the user-facing light mode badge.
-  const badge = $('lightModeBadge');
+    saveLayout();
 
-  badge.textContent =
-    mode === 'unknown' ? 'Unknown' : mode.toUpperCase();
+    $('addDialog').hidden = true;
 
-  badge.style.background =
-    mode === 'auto' ? '#dbeafe' :
-    mode === 'on' ? '#dcfce7' : '#f1f5f9';
+    render();
 
-  badge.style.color =
-    mode === 'auto' ? '#1d4ed8' :
-    mode === 'on' ? '#15803d' : '#64748b';
+    notify(device.name + ' added.');
+
 }
 
-function updateConnectionIndicator() {
-  const dot = $('connectionDot');
 
-  dot.className = 'connection-dot ' +
-    (connected ? 'online' : 'offline');
-}
+// =====================================================
+// 10. DEVICE SHUTDOWN
+// =====================================================
 
-function updateLight(data) {
-  const light = data.light &&
-                typeof data.light === 'object'
-    ? data.light
-    : data;
+async function shutdownDevice(device) {
 
-  supported.light = false;
+    // Plant Sensor is read-only.
+    // Its physical sampling continues.
 
-  const mode = light.mode;
-  const output = light.output;
+    if (device.type === 'soil') {
 
-  if (typeof mode !== 'string' ||
-      !['on', 'off', 'auto'].includes(mode.toLowerCase()) ||
-      output === undefined) {
-    $('mode').textContent = 'UNKNOWN';
-    $('light').textContent = 'UNKNOWN';
-    return;
-  }
+        return;
 
-  $('mode').textContent = mode.toUpperCase();
-  $('light').textContent = stateText(output);
-
-  supported.light = true;
-
-  const motion = readBoolean(light.motion);
-
-  $('motion').textContent =
-    light.sensorError === true ? 'UNAVAILABLE' :
-    motion === true ? 'MOTION DETECTED' :
-    motion === false ? 'NO MOTION' :
-    'NOT REPORTED';
-
-  $('sensor').textContent =
-    light.sensorError === true ? 'ERROR' :
-    light.sensorError === false ? 'READY' :
-    'NOT REPORTED';
-}
-
-function updateRelay(data, device) {
-  const item = data[device];
-
-  supported[device] = false;
-  $(device).textContent = 'NOT AVAILABLE';
-
-  if (!item || typeof item !== 'object') return;
-
-  const state = readBoolean(
-    item.on ?? item.output ?? item.state
-  );
-
-  if (state === null) return;
-
-  $(device).textContent = state ? 'ON' : 'OFF';
-  supported[device] = true;
-}
-
-function updateSoil(data) {
-  const soil = data.soil;
-
-  if (!soil || typeof soil !== 'object') {
-    $('soil').textContent = 'NOT AVAILABLE';
-    $('soilBar').style.width = '0%';
-    $('soilCondition').textContent =
-      'Sensor data unavailable';
-    return;
-  }
-
-  const value = soil.moisture ?? soil.percent;
-  const moisture = Number(value);
-
-  if (value === undefined || value === null ||
-      !Number.isFinite(moisture) ||
-      moisture < 0 || moisture > 100) {
-    $('soil').textContent = 'UNAVAILABLE';
-    $('soilBar').style.width = '0%';
-    $('soilCondition').textContent =
-      'Moisture reading unavailable';
-    return;
-  }
-
-  $('soil').textContent = moisture.toFixed(1) + '%';
-  $('soilBar').style.width = moisture + '%';
-
-  $('soilCondition').textContent =
-    'Current soil moisture';
-}
-
-function setOffline(message) {
-  connected = false;
-
-  Object.keys(supported).forEach(device => {
-    supported[device] = false;
-  });
-
-  $('connection').textContent = 'Disconnected';
-  $('connection').className = 'offline';
-
-  $('httpStatus').textContent = 'OFFLINE';
-
-  $('light').textContent = 'UNKNOWN';
-  $('mode').textContent = 'UNKNOWN';
-  $('motion').textContent = 'UNKNOWN';
-  $('sensor').textContent = 'UNKNOWN';
-
-  $('outlet').textContent = 'UNKNOWN';
-  $('humidifier').textContent = 'UNKNOWN';
-
-  $('soil').textContent = 'UNKNOWN';
-  $('soilBar').style.width = '0%';
-  $('soilCondition').textContent = 'No sensor data';
-
-  $('apiStatus').textContent = 'UNAVAILABLE';
-  $('systemMessage').textContent = message;
-
-  updateConnectionIndicator();
-  updateActiveButtons();
-  updateButtons();
-}
-
-async function updateStatus() {
-  if (statusPending || commandPending) return;
-
-  statusPending = true;
-
-  try {
-    const data = await request('/status');
-
-    if (!data || typeof data !== 'object' ||
-        Array.isArray(data)) {
-      throw new Error('Invalid API response');
     }
 
-    const light = data.light &&
-                  typeof data.light === 'object'
-      ? data.light
-      : data;
+    if (device.type === 'light') {
 
-    if (typeof light.mode !== 'string' ||
-        light.output === undefined) {
-      throw new Error('Unsupported status format');
+        // OFF overrides AUTO and PIR motion control.
+
+        await executeCommand(
+
+            device.id,
+
+            'mode',
+
+            'off'
+
+        );
+
     }
 
-    connected = true;
+    if (device.type === 'outlet') {
 
-    $('connection').textContent = 'Connected';
-    $('connection').className = 'online';
+        await executeCommand(
 
-    updateConnectionIndicator();
+            device.id,
 
-    $('address').textContent =
-      'Board address: ' + location.host;
+            'power',
 
-    $('httpStatus').textContent = 'ONLINE';
+            'off'
 
-    $('updated').textContent =
-      new Date().toLocaleTimeString();
+        );
 
-    $('apiStatus').textContent =
-      hasOwn(data, 'light')
-        ? 'Unified API'
-        : 'Existing Light API';
+        await executeCommand(
 
-    $('systemMessage').textContent = '';
+            device.id,
 
-    updateLight(data);
-    updateRelay(data, 'outlet');
-    updateRelay(data, 'humidifier');
-    updateSoil(data);
+            'cancel_timer',
 
-    updateActiveButtons();
+            null
 
-  } catch (error) {
-    setOffline(error.message);
+        );
 
-  } finally {
-    statusPending = false;
-    updateButtons();
-  }
+    }
+
+    if (device.type === 'humidifier') {
+
+        await executeCommand(
+
+            device.id,
+
+            'water',
+
+            'off'
+
+        );
+
+        await executeCommand(
+
+            device.id,
+
+            'light',
+
+            'off'
+
+        );
+
+    }
+
+    if (!demo) {
+
+        liveStates =
+
+            await readControllerStates();
+
+    }
+
+    const state = getState(device.id);
+
+    if (!state) {
+
+        throw new Error(
+
+            'Unable to verify device shutdown.'
+
+        );
+
+    }
+
+    let stopped = false;
+
+    switch (device.type) {
+
+        case 'light':
+
+            stopped =
+
+                state.mode === 'off' &&
+
+                asBool(state.output) === false;
+
+            break;
+
+        case 'outlet':
+
+            stopped =
+
+                asBool(state.on) === false &&
+
+                state.remaining_seconds === 0;
+
+            break;
+
+        case 'humidifier':
+
+            stopped =
+
+                asBool(state.light) === false &&
+
+                asBool(state.water) === false;
+
+            break;
+
+    }
+
+    if (!stopped) {
+
+        throw new Error(
+
+            'Device shutdown could not be confirmed.'
+
+        );
+
+    }
+
 }
 
-async function sendCommand(device, state) {
-  if (commandPending || !connected || !supported[device]) {
-    return;
-  }
 
-  commandPending = true;
-  updateButtons();
+// =====================================================
+// 11. REMOVE DEVICE DIALOG
+// =====================================================
 
-  const messageId =
-    device === 'light'
-      ? 'lightMessage'
-      : device + 'Message';
+// Removal is no longer blocked by background polling.
+// A custom dialog replaces window.confirm().
 
-  $(messageId).textContent = 'Updating...';
+function openRemoveDialog(id) {
 
-  try {
-    let options;
+    if (busy) {
 
-    if (device === 'light') {
-      // Existing ESP32 light API.
-      options = {
-        method: 'POST',
-        headers: {
-          'Content-Type':
-            'application/x-www-form-urlencoded'
-        },
-        body: new URLSearchParams({
-          cmd: state
-        }).toString()
-      };
+        notify(
+
+            'Please wait for the current operation.'
+
+        );
+
+        return;
+
+    }
+
+    const device = getDevice(id);
+
+    const item = layout.find(
+
+        entry => entry.id === id
+
+    );
+
+    if (!device || !item) {
+
+        return;
+
+    }
+
+    const localOnly =
+
+        !demo &&
+
+        !getState(id) &&
+
+        device.type !== 'soil';
+
+    pendingRemove = {
+
+        id,
+
+        name: item.name,
+
+        localOnly
+
+    };
+
+    $('removeTitle').textContent =
+
+        'Remove ' + item.name + '?';
+
+    if (device.type === 'soil') {
+
+        $('removeMessage').textContent =
+
+            'This will remove the sensor from your ' +
+
+            'dashboard. Physical sensor sampling ' +
+
+            'will continue. You can add it again later.';
+
+    } else if (localOnly) {
+
+        $('removeMessage').textContent =
+
+            'This device is offline or not integrated. ' +
+
+            'Only the dashboard component will be removed. ' +
+
+            'Physical shutdown cannot be verified.';
 
     } else {
-      // Proposed API for additional devices.
-      options = {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          device: device,
-          state: state
-        })
-      };
+
+        $('removeMessage').textContent =
+
+            'This device will be turned off before ' +
+
+            'being removed from your dashboard. ' +
+
+            'You can add it again at any time.';
+
     }
 
-    const result = await request('/control', options);
+    $('confirmRemove').textContent =
 
-    if (result.success !== true) {
-      throw new Error(
-        result.error || 'Command not accepted'
-      );
-    }
+        localOnly
 
-    $(messageId).textContent = 'Command accepted.';
+            ? 'Remove Component'
 
-  } catch (error) {
-    $(messageId).textContent =
-      'Could not update device.';
+            : 'Remove Device';
 
-  } finally {
-    commandPending = false;
-    updateButtons();
-    await updateStatus();
-  }
+    $('removeDialog').hidden = false;
+
+    $('confirmRemove').focus();
+
 }
 
-document.querySelectorAll('[data-mode]').forEach(button => {
-  button.addEventListener('click', () => {
-    sendCommand('light', button.dataset.mode);
-  });
-});
+function closeRemoveDialog() {
 
-document.querySelectorAll('[data-device]').forEach(button => {
-  button.addEventListener('click', () => {
-    sendCommand(
-      button.dataset.device,
-      button.dataset.state
+    pendingRemove = null;
+
+    $('removeDialog').hidden = true;
+
+}
+
+async function confirmDeviceRemoval() {
+
+    if (busy || !pendingRemove) {
+
+        return;
+
+    }
+
+    const operation = { ...pendingRemove };
+
+    const device = getDevice(operation.id);
+
+    closeRemoveDialog();
+
+    if (!device) {
+
+        return;
+
+    }
+
+    busy = true;
+
+    render();
+
+    try {
+
+        // Wait for the existing status request instead
+        // of silently ignoring the user's click.
+
+        await waitForPolling();
+
+        if (operation.localOnly) {
+
+            // If the device became reachable while
+            // the dialog was open, require a new
+            // confirmation for hardware shutdown.
+
+            if (getState(device.id)) {
+
+                throw new Error(
+
+                    'Device is now reachable. ' +
+
+                    'Please try removing it again.'
+
+                );
+
+            }
+
+        } else {
+
+            await shutdownDevice(device);
+
+        }
+
+        // Remove only the selected component.
+
+        layout = layout.filter(
+
+            item => item.id !== operation.id
+
+        );
+
+        timerDrafts.delete(operation.id);
+
+        saveLayout();
+
+        notify(
+
+            operation.localOnly
+
+                ? operation.name +
+
+                  ' removed from dashboard only.'
+
+                : operation.name +
+
+                  ' removed successfully.'
+
+        );
+
+    } catch (error) {
+
+        notify(
+
+            'Device not removed: ' + error.message,
+
+            true
+
+        );
+
+    } finally {
+
+        busy = false;
+
+        render();
+
+    }
+
+}
+
+
+// =====================================================
+// 12. CARD CONTROLS
+// =====================================================
+
+function segmented(
+    device,
+    options,
+    current,
+    action,
+    enabled
+) {
+
+    const group = el(
+
+        'div',
+
+        undefined,
+
+        'control-group'
+
     );
-  });
-});
 
-updateButtons();
-updateStatus();
+    options.forEach(value => {
 
-setInterval(updateStatus, POLL_INTERVAL);
+        const b = button(
+
+            value.toUpperCase(),
+
+            () => command(
+
+                device.id,
+
+                action,
+
+                value
+
+            ),
+
+            current === value
+
+                ? 'active'
+
+                : ''
+
+        );
+
+        b.disabled = !enabled || busy;
+
+        b.setAttribute(
+
+            'aria-pressed',
+
+            String(current === value)
+
+        );
+
+        group.append(b);
+
+    });
+
+    return group;
+
+}
+
+function toggleRow(
+    device,
+    title,
+    action,
+    value,
+    enabled
+) {
+
+    const row = el(
+
+        'div',
+
+        undefined,
+
+        'row'
+
+    );
+
+    const info = el('div');
+
+    info.append(
+
+        el('div', title),
+
+        el('div', onOff(value), 'detail')
+
+    );
+
+    const toggle = button(
+
+        '',
+
+        () => command(
+
+            device.id,
+
+            action,
+
+            asBool(value) === true
+
+                ? 'off'
+
+                : 'on'
+
+        ),
+
+        asBool(value) === true
+
+            ? 'switch on'
+
+            : 'switch'
+
+    );
+
+    toggle.disabled =
+
+        !enabled ||
+
+        busy ||
+
+        asBool(value) === null;
+
+    toggle.setAttribute(
+
+        'aria-label',
+
+        title
+
+    );
+
+    toggle.setAttribute(
+
+        'aria-pressed',
+
+        String(asBool(value) === true)
+
+    );
+
+    row.append(info, toggle);
+
+    return row;
+
+}
+
+
+// =====================================================
+// 13. SMART LIGHT CARD
+// =====================================================
+
+function renderLight(card, device, state) {
+
+    const enabled = Boolean(state);
+
+    card.append(
+
+        el('div', 'Light output', 'label'),
+
+        el(
+
+            'div',
+
+            onOff(state?.output),
+
+            asBool(state?.output) === true
+
+                ? 'value on'
+
+                : 'value'
+
+        ),
+
+        segmented(
+
+            device,
+
+            ['off', 'on', 'auto'],
+
+            state?.mode,
+
+            'mode',
+
+            enabled
+
+        )
+
+    );
+
+    const sensor = el(
+
+        'div',
+
+        undefined,
+
+        'metric-panel'
+
+    );
+
+    sensor.append(
+
+        el('div', 'PIR Motion Sensor', 'label'),
+
+        el(
+
+            'div',
+
+            state?.sensorError
+
+                ? 'Sensor error'
+
+                : asBool(state?.motion) === null
+
+                    ? 'Unknown'
+
+                    : asBool(state.motion)
+
+                        ? 'Motion detected'
+
+                        : 'No motion'
+
+        ),
+
+        el(
+
+            'p',
+
+            !state
+
+                ? 'Motion control status unavailable.'
+
+                : state.mode === 'auto'
+
+                    ? 'Automatic motion control enabled.'
+
+                    : 'Automatic motion control disabled.',
+
+            'detail'
+
+        )
+
+    );
+
+    if (demo && state) {
+
+        const motionButton = button(
+
+            state.motion
+
+                ? 'Clear simulated motion'
+
+                : 'Simulate motion',
+
+            () => command(
+
+                device.id,
+
+                'motion',
+
+                !state.motion
+
+            )
+
+        );
+
+        motionButton.disabled = busy;
+
+        sensor.append(motionButton);
+
+    }
+
+    card.append(sensor);
+
+}
+
+
+// =====================================================
+// 14. SMART OUTLET CARD
+// =====================================================
+
+function renderOutlet(card, device, state) {
+
+    const enabled = Boolean(state);
+
+    card.append(
+
+        el('div', 'Outlet status', 'label'),
+
+        el(
+
+            'div',
+
+            onOff(state?.on),
+
+            asBool(state?.on) === true
+
+                ? 'value on'
+
+                : 'value'
+
+        ),
+
+        segmented(
+
+            device,
+
+            ['off', 'on'],
+
+            asBool(state?.on) === null
+
+                ? null
+
+                : asBool(state.on)
+
+                    ? 'on'
+
+                    : 'off',
+
+            'power',
+
+            enabled
+
+        )
+
+    );
+
+    const power = el(
+
+        'div',
+
+        undefined,
+
+        'metric-panel'
+
+    );
+
+    power.append(
+
+        el('div', 'Current Power', 'label'),
+
+        el(
+
+            'div',
+
+            Number.isFinite(state?.watts)
+
+                ? state.watts.toFixed(1) + ' W'
+
+                : '— W',
+
+            'value'
+
+        )
+
+    );
+
+    card.append(power, divider());
+
+    card.append(
+
+        el(
+
+            'div',
+
+            'Auto-off Timer',
+
+            'timer-title'
+
+        )
+
+    );
+
+    if (!timerDrafts.has(device.id)) {
+
+        timerDrafts.set(device.id, {
+
+            duration: '30',
+
+            unit: '60'
+
+        });
+
+    }
+
+    const draft = timerDrafts.get(device.id);
+
+    const fields = el(
+
+        'div',
+
+        undefined,
+
+        'timer-fields'
+
+    );
+
+    const duration = el('input');
+
+    duration.type = 'number';
+
+    duration.min = '1';
+
+    duration.step = '1';
+
+    duration.value = draft.duration;
+
+    duration.disabled = busy;
+
+    duration.setAttribute(
+
+        'aria-label',
+
+        'Timer duration'
+
+    );
+
+    duration.oninput = () => {
+
+        draft.duration = duration.value;
+
+    };
+
+    const unit = el('select');
+
+    unit.disabled = busy;
+
+    unit.setAttribute(
+
+        'aria-label',
+
+        'Timer unit'
+
+    );
+
+    [
+
+        ['1', 'Seconds'],
+
+        ['60', 'Minutes'],
+
+        ['3600', 'Hours']
+
+    ].forEach(([value, label]) => {
+
+        const option = el('option', label);
+
+        option.value = value;
+
+        unit.append(option);
+
+    });
+
+    unit.value = draft.unit;
+
+    unit.onchange = () => {
+
+        draft.unit = unit.value;
+
+    };
+
+    fields.append(duration, unit);
+
+    card.append(fields);
+
+    const setTimer = button(
+
+        'Set Timer',
+
+        () => {
+
+            const amount = Number(
+
+                draft.duration
+
+            );
+
+            const seconds =
+
+                amount * Number(draft.unit);
+
+            if (
+
+                !Number.isInteger(amount) ||
+
+                amount <= 0 ||
+
+                !Number.isFinite(seconds) ||
+
+                seconds > 86400
+
+            ) {
+
+                notify(
+
+                    'Enter a valid duration up to 24 hours.',
+
+                    true
+
+                );
+
+                return;
+
+            }
+
+            command(
+
+                device.id,
+
+                'timer',
+
+                seconds
+
+            );
+
+        },
+
+        'btn primary full'
+
+    );
+
+    setTimer.disabled =
+
+        !enabled ||
+
+        asBool(state?.on) !== true ||
+
+        busy;
+
+    card.append(setTimer);
+
+    const timer = el(
+
+        'div',
+
+        undefined,
+
+        'timer-status'
+
+    );
+
+    timer.dataset.timerId = device.id;
+
+    updateTimerText(timer, state);
+
+    card.append(timer);
+
+    if (state?.remaining_seconds > 0) {
+
+        const cancel = button(
+
+            'Cancel Timer',
+
+            () => command(
+
+                device.id,
+
+                'cancel_timer',
+
+                null
+
+            ),
+
+            'btn full'
+
+        );
+
+        cancel.disabled = busy;
+
+        card.append(cancel);
+
+    }
+
+}
+
+function updateTimerText(node, state) {
+
+    const running =
+
+        Number.isFinite(state?.remaining_seconds) &&
+
+        state.remaining_seconds > 0;
+
+    node.className = running
+
+        ? 'timer-status running'
+
+        : 'timer-status';
+
+    node.textContent = running
+
+        ? 'Remaining: ' +
+
+          formatTime(state.remaining_seconds)
+
+        : !state
+
+            ? 'Timer status unavailable'
+
+            : 'No active timer';
+
+}
+
+
+// =====================================================
+// 15. HUMIDIFIER CARD
+// =====================================================
+
+function renderHumidifier(
+    card,
+    device,
+    state
+) {
+
+    const enabled = Boolean(state);
+
+    const active = isActive(device, state);
+
+    card.append(
+
+        el('div', 'Device status', 'label'),
+
+        el(
+
+            'div',
+
+            !state
+
+                ? 'Unknown'
+
+                : active
+
+                    ? 'Running'
+
+                    : 'Standby',
+
+            active ? 'value on' : 'value'
+
+        ),
+
+        divider(),
+
+        toggleRow(
+
+            device,
+
+            'Ambient Light',
+
+            'light',
+
+            state?.light,
+
+            enabled
+
+        ),
+
+        divider(),
+
+        toggleRow(
+
+            device,
+
+            'Water / Mist',
+
+            'water',
+
+            state?.water,
+
+            enabled
+
+        )
+
+    );
+
+    const panel = el(
+
+        'div',
+
+        undefined,
+
+        'metric-panel'
+
+    );
+
+    panel.append(
+
+        el('div', 'Device ID', 'label'),
+
+        el('div', device.id, 'detail')
+
+    );
+
+    card.append(panel);
+
+}
+
+
+// =====================================================
+// 16. PLANT SENSOR CARD
+// =====================================================
+
+function renderSoil(card, device, state) {
+
+    const valid = validMoisture(state);
+
+    const moisture =
+
+        valid ? state.percent : 0;
+
+    card.append(
+
+        el('div', 'Soil Moisture', 'label'),
+
+        el(
+
+            'div',
+
+            valid
+
+                ? moisture.toFixed(0) + '%'
+
+                : '— %',
+
+            'value'
+
+        )
+
+    );
+
+    const track = el(
+
+        'div',
+
+        undefined,
+
+        'progress-track'
+
+    );
+
+    const fill = el(
+
+        'div',
+
+        undefined,
+
+        'progress-fill'
+
+    );
+
+    fill.style.width = moisture + '%';
+
+    track.append(fill);
+
+    card.append(track);
+
+    const scale = el(
+
+        'div',
+
+        undefined,
+
+        'row detail'
+
+    );
+
+    scale.append(
+
+        el('span', 'Dry'),
+
+        el('span', 'Wet')
+
+    );
+
+    card.append(scale);
+
+    const panel = el(
+
+        'div',
+
+        undefined,
+
+        'metric-panel'
+
+    );
+
+    const monitoring = el(
+
+        'div',
+
+        valid
+
+            ? 'Monitoring active'
+
+            : 'Waiting for sensor data'
+
+    );
+
+    if (valid) {
+
+        monitoring.style.color = 'var(--green)';
+
+    }
+
+    panel.append(
+
+        el('div', 'Monitoring', 'label'),
+
+        monitoring
+
+    );
+
+    card.append(panel);
+
+    // Optional simulated moisture adjustment.
+
+    if (demo && state) {
+
+        const controls = el(
+
+            'div',
+
+            undefined,
+
+            'edit-actions'
+
+        );
+
+        const decrease = button(
+
+            '− Moisture',
+
+            () => {
+
+                state.percent = Math.max(
+
+                    0,
+
+                    state.percent - 10
+
+                );
+
+                render();
+
+            }
+
+        );
+
+        const increase = button(
+
+            '+ Moisture',
+
+            () => {
+
+                state.percent = Math.min(
+
+                    100,
+
+                    state.percent + 10
+
+                );
+
+                render();
+
+            }
+
+        );
+
+        decrease.disabled = busy;
+
+        increase.disabled = busy;
+
+        controls.append(decrease, increase);
+
+        card.append(controls);
+
+    }
+
+}
+
+
+// =====================================================
+// 17. EDIT LAYOUT
+// =====================================================
+
+function renderEditPanel(card, item, index) {
+
+    const panel = el(
+
+        'div',
+
+        undefined,
+
+        'edit-panel'
+
+    );
+
+    panel.append(
+
+        el('div', 'Device name', 'label')
+
+    );
+
+    const name = el('input');
+
+    name.value = item.name;
+
+    name.maxLength = 60;
+
+    name.disabled = busy;
+
+    name.setAttribute(
+
+        'aria-label',
+
+        'Device name'
+
+    );
+
+    name.oninput = () => {
+
+        item.name =
+
+            name.value.trim() ||
+
+            getDevice(item.id).name;
+
+        saveLayout();
+
+        const heading =
+
+            card.querySelector('.device-name');
+
+        if (heading) {
+
+            heading.textContent = item.name;
+
+        }
+
+    };
+
+    panel.append(name);
+
+    const actions = el(
+
+        'div',
+
+        undefined,
+
+        'edit-actions'
+
+    );
+
+    [-1, 1].forEach(delta => {
+
+        const b = button(
+
+            delta === -1
+
+                ? '↑ Move'
+
+                : '↓ Move',
+
+            () => {
+
+                const next = index + delta;
+
+                if (
+
+                    busy ||
+
+                    next < 0 ||
+
+                    next >= layout.length
+
+                ) {
+
+                    return;
+
+                }
+
+                [
+
+                    layout[index],
+
+                    layout[next]
+
+                ] = [
+
+                    layout[next],
+
+                    layout[index]
+
+                ];
+
+                saveLayout();
+
+                render();
+
+            }
+
+        );
+
+        b.disabled =
+
+            busy ||
+
+            index + delta < 0 ||
+
+            index + delta >= layout.length;
+
+        actions.append(b);
+
+    });
+
+    const remove = button(
+
+        'Remove',
+
+        () => openRemoveDialog(item.id),
+
+        'btn danger'
+
+    );
+
+    remove.disabled = busy;
+
+    actions.append(remove);
+
+    panel.append(actions);
+
+    card.append(panel);
+
+}
+
+
+// =====================================================
+// 18. RENDER DASHBOARD
+// =====================================================
+
+function render() {
+
+    const grid = $('grid');
+
+    grid.replaceChildren();
+
+    $('empty').hidden =
+
+        layout.length !== 0;
+
+    $('addBtn').disabled = busy;
+
+    $('editBtn').disabled = busy;
+
+    $('demoBtn').disabled = busy;
+
+    $('emptyAdd').disabled = busy;
+
+    layout.forEach((item, index) => {
+
+        const device = getDevice(item.id);
+
+        if (!device) {
+
+            return;
+
+        }
+
+        const state = getState(device.id);
+
+        const card = el(
+
+            'article',
+
+            undefined,
+
+            'card'
+
+        );
+
+        const top = el(
+
+            'div',
+
+            undefined,
+
+            'card-top'
+
+        );
+
+        const cardActions = el(
+
+            'div',
+
+            undefined,
+
+            'card-actions'
+
+        );
+
+        const badge = el(
+
+            'span',
+
+            demo
+
+                ? 'Simulated'
+
+                : state
+
+                    ? 'Online'
+
+                    : 'Offline',
+
+            state
+
+                ? 'badge online'
+
+                : 'badge'
+
+        );
+
+        // Remove button is always available,
+        // including outside Edit Layout mode.
+
+        const removeButton = button(
+
+            '',
+
+            () => openRemoveDialog(item.id),
+
+            'remove-icon'
+
+        );
+
+        removeButton.innerHTML = `
+
+            <svg viewBox="0 0 24 24">
+
+                <path d="M6 6L18 18"/>
+
+                <path d="M18 6L6 18"/>
+
+            </svg>
+
+        `;
+
+        removeButton.title = 'Remove device';
+
+        removeButton.setAttribute(
+
+            'aria-label',
+
+            'Remove ' + item.name
+
+        );
+
+        removeButton.disabled = busy;
+
+        cardActions.append(
+
+            badge,
+
+            removeButton
+
+        );
+
+        top.append(
+
+            icon(device.type),
+
+            cardActions
+
+        );
+
+        card.append(
+
+            top,
+
+            el(
+
+                'div',
+
+                TYPES[device.type],
+
+                'device-type'
+
+            ),
+
+            el(
+
+                'h3',
+
+                item.name,
+
+                'device-name'
+
+            )
+
+        );
+
+        switch (device.type) {
+
+            case 'light':
+
+                renderLight(
+
+                    card,
+
+                    device,
+
+                    state
+
+                );
+
+                break;
+
+            case 'outlet':
+
+                renderOutlet(
+
+                    card,
+
+                    device,
+
+                    state
+
+                );
+
+                break;
+
+            case 'humidifier':
+
+                renderHumidifier(
+
+                    card,
+
+                    device,
+
+                    state
+
+                );
+
+                break;
+
+            case 'soil':
+
+                renderSoil(
+
+                    card,
+
+                    device,
+
+                    state
+
+                );
+
+                break;
+
+        }
+
+        if (!demo && !state) {
+
+            card.append(
+
+                el(
+
+                    'p',
+
+                    'Waiting for physical device connection.',
+
+                    'detail'
+
+                )
+
+            );
+
+        }
+
+        if (editing) {
+
+            renderEditPanel(
+
+                card,
+
+                item,
+
+                index
+
+            );
+
+        }
+
+        grid.append(card);
+
+    });
+
+    updateOverview();
+
+}
+
+
+// =====================================================
+// 19. OVERVIEW STATISTICS
+// =====================================================
+
+function updateOverview() {
+
+    $('totalCount').textContent =
+
+        layout.length;
+
+    $('deviceCount').textContent =
+
+        layout.length +
+
+        (layout.length === 1
+
+            ? ' device'
+
+            : ' devices');
+
+    $('onlineCount').textContent =
+
+        layout.filter(
+
+            item => Boolean(getState(item.id))
+
+        ).length;
+
+    $('activeCount').textContent =
+
+        layout.filter(item =>
+
+            isActive(
+
+                getDevice(item.id),
+
+                getState(item.id)
+
+            )
+
+        ).length;
+
+    $('connectionText').textContent =
+
+        demo
+
+            ? 'Local Demo Mode'
+
+            : connected
+
+                ? 'Controller Connected'
+
+                : 'Controller Offline';
+
+    $('connectionDot').className =
+
+        demo || connected
+
+            ? 'dot online'
+
+            : 'dot';
+
+}
+
+function refreshCards() {
+
+    if (
+
+        busy ||
+
+        editing ||
+
+        !$('addDialog').hidden ||
+
+        !$('removeDialog').hidden
+
+    ) {
+
+        return;
+
+    }
+
+    const focused = document.activeElement;
+
+    if (
+
+        focused &&
+
+        ['INPUT', 'SELECT', 'BUTTON'].includes(
+
+            focused.tagName
+
+        )
+
+    ) {
+
+        return;
+
+    }
+
+    render();
+
+}
+
+
+// =====================================================
+// 20. EVENT HANDLERS
+// =====================================================
+
+$('addBtn').onclick = openAddDialog;
+
+$('emptyAdd').onclick = openAddDialog;
+
+$('closeAdd').onclick = () => {
+
+    $('addDialog').hidden = true;
+
+};
+
+$('cancelRemove').onclick =
+
+    closeRemoveDialog;
+
+$('confirmRemove').onclick =
+
+    confirmDeviceRemoval;
+
+$('addDialog').onclick = event => {
+
+    if (event.target === $('addDialog')) {
+
+        $('addDialog').hidden = true;
+
+    }
+
+};
+
+$('removeDialog').onclick = event => {
+
+    if (event.target === $('removeDialog')) {
+
+        closeRemoveDialog();
+
+    }
+
+};
+
+document.addEventListener(
+
+    'keydown',
+
+    event => {
+
+        if (event.key === 'Escape') {
+
+            $('addDialog').hidden = true;
+
+            closeRemoveDialog();
+
+        }
+
+    }
+
+);
+
+$('editBtn').onclick = () => {
+
+    if (busy) {
+
+        return;
+
+    }
+
+    editing = !editing;
+
+    $('editBtn').textContent =
+
+        editing
+
+            ? 'Done'
+
+            : 'Edit layout';
+
+    render();
+
+};
+
+
+// =====================================================
+// 21. LOCAL DEMO MODE
+// =====================================================
+
+const localHost = [
+
+    'localhost',
+
+    '127.0.0.1',
+
+    '[::1]'
+
+].includes(location.hostname);
+
+if (
+
+    localHost ||
+
+    location.protocol === 'file:'
+
+) {
+
+    $('demoBtn').hidden = false;
+
+}
+
+$('demoBtn').onclick = async () => {
+
+    if (busy) {
+
+        return;
+
+    }
+
+    busy = true;
+
+    render();
+
+    try {
+
+        await waitForPolling();
+
+        saveLayout();
+
+        demo = !demo;
+
+        editing = false;
+
+        $('editBtn').textContent =
+
+            'Edit layout';
+
+        timerDrafts.clear();
+
+        if (demo) {
+
+            layout = loadLayout(DEMO_STORAGE);
+
+            initializeDemo();
+
+        } else {
+
+            layout = loadLayout(LIVE_STORAGE);
+
+            liveStates.clear();
+
+            connected = false;
+
+        }
+
+        $('demoBtn').textContent =
+
+            demo
+
+                ? 'Exit local demo'
+
+                : 'Start local demo';
+
+        $('demoNotice').hidden = !demo;
+
+    } finally {
+
+        busy = false;
+
+        render();
+
+    }
+
+    if (!demo) {
+
+        refreshController();
+
+    }
+
+};
+
+
+// =====================================================
+// 22. INITIALIZATION
+// =====================================================
+
+render();
+
+refreshController();
+
+setInterval(() => {
+
+    if (!demo) {
+
+        refreshController();
+
+    }
+
+}, 2000);
+
+setInterval(() => {
+
+    if (!demo) {
+
+        return;
+
+    }
+
+    const changed = updateDemoTimers();
+
+    if (changed && !busy) {
+
+        render();
+
+    } else {
+
+        document.querySelectorAll(
+
+            '[data-timer-id]'
+
+        ).forEach(node => {
+
+            updateTimerText(
+
+                node,
+
+                getState(node.dataset.timerId)
+
+            );
+
+        });
+
+        updateOverview();
+
+    }
+
+}, 1000);
 
 </script>
 
