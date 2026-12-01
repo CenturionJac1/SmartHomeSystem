@@ -796,6 +796,7 @@ footer {
                 Cancel
             </button>
 
+            <button class="btn" id="forceRemove" hidden>Remove Anyway</button>
             <button class="btn danger-solid"
                     id="confirmRemove">
                 Remove Device
@@ -819,6 +820,7 @@ footer {
 // These are frontend device IDs.
 // Map them to the actual controller IDs during integration.
 
+const OUTLET_MAX_SECONDS = 3600;
 const REGISTRY = [
 
     {
@@ -1402,7 +1404,15 @@ async function request(path, options = {}) {
 
         }
 
-        return await response.json();
+        try {
+            return await response.json();
+        } catch (error) {
+            if (controller.signal.aborted) throw error;
+            throw new Error('Invalid JSON response from controller.');
+        }
+    } catch (error) {
+        if (controller.signal.aborted) throw new Error('Controller request timed out (5 seconds).');
+        throw error;
 
     } finally {
 
@@ -1420,13 +1430,38 @@ async function request(path, options = {}) {
 // Preserve the existing light API.
 // Other devices require the final communication protocol.
 
+function decodeLightState(state) {
+    if (!Number.isInteger(state)) return null;
+    return [
+        {mode:'auto', output:false},
+        {mode:'auto', output:true},
+        {mode:'on', output:true},
+        {mode:'off', output:false},
+        {mode:null, output:null, error:true}
+    ][state] || null;
+}
+
+function moisturePercent(raw, dry, wet) {
+    if (![raw,dry,wet].every(Number.isFinite) || dry === wet) return null;
+    return Math.max(0, Math.min(100, (raw-dry)/(wet-dry)*100));
+}
+
 async function readControllerStates() {
 
     const response = await request('/status');
 
     const states = new Map();
 
+    if (!response || typeof response !== 'object' || Array.isArray(response)) {
+        throw new Error('Invalid controller status response.');
+    }
     const light = response.light || response;
+    // Optional numeric state support if exposed by the final HTTP API.
+    const decoded = decodeLightState(light.state);
+    if (decoded) {
+        states.set('light_01', { ...decoded, motion: asBool(light.motion), sensorError: light.sensorError });
+        return states;
+    }
 
     const mode = String(
 
@@ -1738,7 +1773,7 @@ async function executeCommand(
 
                 value <= 0 ||
 
-                value > 86400
+                value > OUTLET_MAX_SECONDS
 
             ) {
 
@@ -2067,15 +2102,7 @@ async function shutdownDevice(device) {
 
         );
 
-        await executeCommand(
-
-            device.id,
-
-            'cancel_timer',
-
-            null
-
-        );
+        // Power OFF also clears the outlet timer.
 
     }
 
@@ -2215,6 +2242,7 @@ function openRemoveDialog(id) {
 
         device.type !== 'soil';
 
+    $('forceRemove').hidden = true;
     pendingRemove = {
 
         id,
@@ -2265,7 +2293,7 @@ function openRemoveDialog(id) {
 
         localOnly
 
-            ? 'Remove Component'
+            ? 'Remove Anyway'
 
             : 'Remove Device';
 
@@ -2278,6 +2306,7 @@ function openRemoveDialog(id) {
 function closeRemoveDialog() {
 
     pendingRemove = null;
+    $('forceRemove').hidden = true;
 
     $('removeDialog').hidden = true;
 
@@ -2366,13 +2395,15 @@ async function confirmDeviceRemoval() {
 
     } catch (error) {
 
-        notify(
-
-            'Device not removed: ' + error.message,
-
-            true
-
-        );
+        notify('Device not removed: ' + error.message, true);
+        if (!operation.localOnly && device.type !== 'soil') {
+            pendingRemove = operation;
+            $('removeTitle').textContent = 'Unable to confirm shutdown';
+            $('removeMessage').textContent = 'The device may still be running. ' + error.message + '. Retry shutdown or remove only the dashboard component.';
+            $('confirmRemove').textContent = 'Retry';
+            $('forceRemove').hidden = false;
+            $('removeDialog').hidden = false;
+        }
 
     } finally {
 
@@ -2618,6 +2649,7 @@ function renderLight(card, device, state) {
 
                 ? 'Motion control status unavailable.'
 
+                : state.error ? 'Device reported an error.'
                 : state.mode === 'auto'
 
                     ? 'Automatic motion control enabled.'
@@ -2790,6 +2822,7 @@ function renderOutlet(card, device, state) {
     duration.min = '1';
 
     duration.step = '1';
+    duration.max = String(OUTLET_MAX_SECONDS / Number(draft.unit));
 
     duration.value = draft.duration;
 
@@ -2844,6 +2877,7 @@ function renderOutlet(card, device, state) {
     unit.onchange = () => {
 
         draft.unit = unit.value;
+        duration.max = String(OUTLET_MAX_SECONDS / Number(draft.unit));
 
     };
 
@@ -2875,13 +2909,13 @@ function renderOutlet(card, device, state) {
 
                 !Number.isFinite(seconds) ||
 
-                seconds > 86400
+                seconds > OUTLET_MAX_SECONDS
 
             ) {
 
                 notify(
 
-                    'Enter a valid duration up to 24 hours.',
+                    'Enter a valid duration up to 1 hour.',
 
                     true
 
@@ -3020,7 +3054,8 @@ function renderHumidifier(
 
                     ? 'Running'
 
-                    : 'Standby',
+                    : asBool(state.light) === false && asBool(state.water) === false
+                        ? 'Standby' : 'Unknown',
 
             active ? 'value on' : 'value'
 
@@ -3495,11 +3530,10 @@ function render() {
 
                 : state
 
-                    ? 'Online'
+                    ? (state.error ? 'Error' : 'Online')
+                    : device.type !== 'light' ? 'Not integrated' : 'Offline',
 
-                    : 'Offline',
-
-            state
+            state && !state.error
 
                 ? 'badge online'
 
@@ -3804,6 +3838,17 @@ $('closeAdd').onclick = () => {
 
     $('addDialog').hidden = true;
 
+};
+
+$('forceRemove').onclick = () => {
+    if (busy || !pendingRemove) return;
+    const operation = pendingRemove;
+    layout = layout.filter(item => item.id !== operation.id);
+    timerDrafts.delete(operation.id);
+    closeRemoveDialog();
+    saveLayout();
+    render();
+    notify(operation.name + ' removed from dashboard only. Shutdown unverified.', true);
 };
 
 $('cancelRemove').onclick =
