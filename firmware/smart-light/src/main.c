@@ -3,7 +3,8 @@
 #include "Relay_Control.h"
 #include "Timer.h"
 #include "Sensor_Read.h"
-#include "NodeProtocol.h"
+#include "nodeProtocol.h"
+#include "Light_Device.h"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -305,6 +306,89 @@ static void Node_DisconnectHandler(
     ESP_LOGW(TAG, "Wi-Fi disconnected");
 }
 
+static void LightDevice_Task(void *arg)
+{
+    (void)arg;
+
+    while (1) {
+        xSemaphoreTake(fsmMutex, portMAX_DELAY);
+        stateFSM(&fsm);
+        xSemaphoreGive(fsmMutex);
+
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+}
+
+esp_err_t LightDevice_Init(void)
+{
+    if (fsmMutex != NULL) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    Relay_Init();
+    Timer_Init();
+    Sensor_Init();
+
+    initFSM(&fsm);
+
+    fsmMutex = xSemaphoreCreateMutex();
+
+    if (fsmMutex == NULL) {
+        return ESP_ERR_NO_MEM;
+    }
+
+    BaseType_t result = xTaskCreate(
+        LightDevice_Task,
+        "Light_Device",
+        4096,
+        NULL,
+        5,
+        NULL
+    );
+
+    if (result != pdPASS) {
+        vSemaphoreDelete(fsmMutex);
+        fsmMutex = NULL;
+        return ESP_ERR_NO_MEM;
+    }
+
+    return ESP_OK;
+}
+
+uint8_t LightDevice_GetState(void)
+{
+    if (fsmMutex == NULL) {
+        return NODE_STATE_ERROR;
+    }
+
+    xSemaphoreTake(fsmMutex, portMAX_DELAY);
+
+    uint8_t state = GetNodeState();
+
+    xSemaphoreGive(fsmMutex);
+
+    return state;
+}
+
+uint8_t LightDevice_SetCommand(uint8_t command)
+{
+    if (fsmMutex == NULL) {
+        return RESULT_BAD_REQUEST;
+    }
+
+    return ApplyCommand(1, command);
+}
+
+bool LightDevice_GetMotion(void)
+{
+    if (fsmMutex == NULL) {
+        return false;
+    }
+
+    return Sensor_IsMotionDetected();
+}
+
+#ifndef SMART_HOME_INTEGRATED
 void app_main(void)
 {
     // Initialize hardware
@@ -395,3 +479,4 @@ void app_main(void)
         vTaskDelay(pdMS_TO_TICKS(100));
     }
 }
+#endif

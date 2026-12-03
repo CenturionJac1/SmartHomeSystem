@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1297,7 +1296,7 @@ function isActive(device, state) {
 
         case 'soil':
 
-            return validMoisture(state);
+            return validMoisture(state) || (!demo && Number.isInteger(state.raw));
 
         default:
 
@@ -1427,8 +1426,7 @@ async function request(path, options = {}) {
 // 6. CONTROLLER API ADAPTER
 // =====================================================
 
-// Preserve the existing light API.
-// Other devices require the final communication protocol.
+// Integrated single-controller HTTP API.
 
 function decodeLightState(state) {
     if (!Number.isInteger(state)) return null;
@@ -1447,134 +1445,72 @@ function moisturePercent(raw, dry, wet) {
 }
 
 async function readControllerStates() {
-
     const response = await request('/status');
-
     const states = new Map();
-
     if (!response || typeof response !== 'object' || Array.isArray(response)) {
         throw new Error('Invalid controller status response.');
     }
-    const light = response.light || response;
-    // Optional numeric state support if exposed by the final HTTP API.
-    const decoded = decodeLightState(light.state);
-    if (decoded) {
-        states.set('light_01', { ...decoded, motion: asBool(light.motion), sensorError: light.sensorError });
-        return states;
-    }
-
-    const mode = String(
-
-        light.mode || ''
-
-    ).toLowerCase();
-
-    if (
-
-        ['off', 'on', 'auto'].includes(mode) &&
-
-        asBool(light.output) !== null
-
-    ) {
-
-        states.set('light_01', {
-
-            mode,
-
-            output: asBool(light.output),
-
-            motion: asBool(light.motion),
-
-            sensorError: light.sensorError
-
+    const light = response.light;
+    if (light && light.available !== false) {
+        const decoded = decodeLightState(light.state);
+        if (decoded) states.set('light_01', {
+            ...decoded, motion: asBool(light.motion),
+            sensorError: asBool(light.sensor_error)
         });
-
     }
-
-    // TODO:
-    // Map the final controller response for:
-    //
-    // outlet_01
-    // humidifier_01
-    // humidifier_02
-    // plant_01
-    //
-    // Expected normalized frontend fields:
-    //
-    // Outlet:
-    // { on, watts, remaining_seconds }
-    //
-    // Humidifier:
-    // { light, water }
-    //
-    // Plant Sensor:
-    // { percent }
-
+    const outlet = response.outlet;
+    if (outlet && outlet.available !== false && asBool(outlet.on) !== null) {
+        states.set('outlet_01', {
+            on: asBool(outlet.on),
+            watts: Number.isFinite(outlet.watts) ? outlet.watts : null,
+            remaining_seconds: Number.isFinite(outlet.remaining_seconds)
+                ? Math.max(0, outlet.remaining_seconds) : 0
+        });
+    }
+    const humidifier = response.humidifier;
+    if (humidifier?.available === true) {
+        states.set('humidifier_01', {
+            available: true, busy: humidifier.busy === true,
+            light: null,
+            water: humidifier.mist_state_known === true ? asBool(humidifier.mist_on) : null
+        });
+    }
+    const soil = response.soil;
+    if (soil?.valid === true && Number.isInteger(soil.raw) && soil.raw >= 0 && soil.raw <= 4095) {
+        states.set('plant_01', {
+            raw: soil.raw, calibrated: soil.calibrated === true,
+            percent: soil.calibrated === true && Number.isFinite(soil.percent)
+                && soil.percent >= 0 && soil.percent <= 100 ? soil.percent : null
+        });
+    }
     return states;
-
 }
 
-async function sendHardwareCommand(
-    id,
-    action,
-    value
-) {
-
-    if (
-
-        id === 'light_01' &&
-
-        action === 'mode' &&
-
-        ['off', 'on', 'auto'].includes(value)
-
-    ) {
-
-        const result = await request('/control', {
-
-            method: 'POST',
-
-            headers: {
-
-                'Content-Type':
-                    'application/x-www-form-urlencoded'
-
-            },
-
-            body: new URLSearchParams({
-
-                cmd: value
-
-            }).toString()
-
-        });
-
-        if (result.success !== true) {
-
-            throw new Error(
-
-                'Light command was not confirmed.'
-
-            );
-
+async function sendHardwareCommand(id, action, value) {
+    const params = new URLSearchParams({device: id, action});
+    if (id === 'light_01' && action === 'mode' && ['off','on','auto'].includes(value)) {
+        params.set('value', value);
+    } else if (id === 'outlet_01' && action === 'power' && ['off','on'].includes(value)) {
+        params.set('value', value);
+    } else if (id === 'outlet_01' && action === 'timer') {
+        const seconds = Number(value);
+        if (!Number.isInteger(seconds) || seconds < 1 || seconds > 3600) {
+            throw new Error('Timer must be between 1 and 3600 seconds.');
         }
-
-        return;
-
+        params.set('value', String(seconds));
+    } else if ((id === 'outlet_01' && action === 'cancel_timer') ||
+               (id === 'humidifier_01' && action === 'toggle_mist')) {
+        // No value required.
+    } else {
+        throw new Error('Unsupported physical device command.');
     }
-
-    // TODO:
-    // Integrate the remaining device commands
-    // after the controller API is finalized.
-
-    throw new Error(
-
-        'Physical device API is not integrated yet.'
-
-    );
-
+    const result = await request('/control', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: params.toString()
+    });
+    if (result?.success !== true) throw new Error(result?.error || 'Command was not confirmed.');
 }
-
 
 // =====================================================
 // 7. STATUS POLLING
@@ -2064,6 +2000,9 @@ function addDevice(id) {
 // =====================================================
 
 async function shutdownDevice(device) {
+    if (!demo && device.type === 'humidifier') {
+        throw new Error('Mist shutdown cannot be verified. Remove dashboard card only.');
+    }
 
     // Plant Sensor is read-only.
     // Its physical sampling continues.
@@ -2238,7 +2177,7 @@ function openRemoveDialog(id) {
 
         !demo &&
 
-        !getState(id) &&
+        (!getState(id) || device.type === 'humidifier') &&
 
         device.type !== 'soil';
 
@@ -2271,7 +2210,7 @@ function openRemoveDialog(id) {
 
         $('removeMessage').textContent =
 
-            'This device is offline or not integrated. ' +
+            (device.type === 'humidifier' ? 'Mist shutdown cannot be verified. ' : 'This device is offline or not integrated. ') +
 
             'Only the dashboard component will be removed. ' +
 
@@ -2349,7 +2288,7 @@ async function confirmDeviceRemoval() {
             // the dialog was open, require a new
             // confirmation for hardware shutdown.
 
-            if (getState(device.id)) {
+            if (getState(device.id) && device.type !== 'humidifier') {
 
                 throw new Error(
 
@@ -2757,7 +2696,7 @@ function renderOutlet(card, device, state) {
 
     power.append(
 
-        el('div', 'Current Power', 'label'),
+        el('div', demo ? 'Current Power' : 'Current Power (not measured)', 'label'),
 
         el(
 
@@ -3033,6 +2972,21 @@ function renderHumidifier(
     device,
     state
 ) {
+    if (!demo) {
+        card.append(el('div', 'Mist status', 'label'),
+            el('div', onOff(state?.water), 'value'), divider(),
+            el('p', 'Servo presses the mist button. Actual mist state is not independently measured.', 'detail'));
+        const toggle = button(state?.busy ? 'Servo busy…' : 'Toggle Mist',
+            () => command(device.id, 'toggle_mist', null), 'btn primary full');
+        toggle.disabled = busy || !state?.available || state.busy;
+        card.append(toggle);
+        const panel = el('div', undefined, 'metric-panel');
+        panel.append(el('div', 'Servo status', 'label'),
+            el('div', !state ? 'Unavailable' : state.busy ? 'Busy' : 'Ready'),
+            el('div', device.id, 'detail'));
+        card.append(panel);
+        return;
+    }
 
     const enabled = Boolean(state);
 
@@ -3123,6 +3077,17 @@ function renderHumidifier(
 // =====================================================
 
 function renderSoil(card, device, state) {
+    if (!demo && !validMoisture(state)) {
+        const rawValid = Number.isInteger(state?.raw);
+        card.append(el('div', 'Soil Moisture — Raw ADC', 'label'),
+            el('div', rawValid ? String(state.raw) : '—', 'value'),
+            el('p', '12-bit ADC (0–4095). Moisture percentage requires dry/wet calibration.', 'detail'));
+        const panel = el('div', undefined, 'metric-panel');
+        panel.append(el('div', 'Monitoring', 'label'),
+            el('div', rawValid ? 'Monitoring active · Not calibrated' : 'Waiting for sensor data'));
+        card.append(panel);
+        return;
+    }
 
     const valid = validMoisture(state);
 
@@ -3531,7 +3496,7 @@ function render() {
                 : state
 
                     ? (state.error ? 'Error' : 'Online')
-                    : device.type !== 'light' ? 'Not integrated' : 'Offline',
+                    : device.id === 'humidifier_02' ? 'Not integrated' : 'Unavailable',
 
             state && !state.error
 
