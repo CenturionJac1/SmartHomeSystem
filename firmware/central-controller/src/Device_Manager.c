@@ -15,7 +15,6 @@ static bool manager_initialized = false;
 
 static bool light_ready = false;
 static bool outlet_ready = false;
-static bool humidifier_ready = false;
 static bool soil_ready = false;
 
 
@@ -69,17 +68,29 @@ esp_err_t DeviceManager_Init(void)
         }
     }
 
-    // Humidifier
+    // Humidifiers
     result = HumidifierDevice_Init();
 
-    humidifier_ready = (result == ESP_OK);
+    for (uint8_t id = 0; id < HUMIDIFIER_COUNT; id++) {
+        if (HumidifierDevice_IsAvailable(id)) {
+            ESP_LOGI(
+                TAG,
+                "Humidifier %u initialized",
+                (unsigned)(id + 1)
+            );
+        } else {
+            ESP_LOGE(
+                TAG,
+                "Humidifier %u unavailable",
+                (unsigned)(id + 1)
+            );
+        }
+    }
 
-    if (humidifier_ready) {
-        ESP_LOGI(TAG, "Humidifier initialized");
-    } else {
-        ESP_LOGE(
+    if (result != ESP_OK) {
+        ESP_LOGW(
             TAG,
-            "Humidifier initialization failed: %s",
+            "One or more humidifiers failed initialization: %s",
             esp_err_to_name(result)
         );
 
@@ -257,22 +268,24 @@ OutletStatus DeviceManager_GetOutletStatus(void)
 
 
 // ==================================================
-// Humidifier
+// Humidifiers
 // ==================================================
 
-esp_err_t DeviceManager_ToggleHumidifier(void)
+esp_err_t DeviceManager_ToggleHumidifier(uint8_t id)
 {
-    if (!humidifier_ready ||
-        !HumidifierDevice_IsAvailable()) {
+    if (id >= HUMIDIFIER_COUNT) {
+        return ESP_ERR_INVALID_ARG;
+    }
 
+    if (!HumidifierDevice_IsAvailable(id)) {
         return ESP_ERR_INVALID_STATE;
     }
 
-    return HumidifierDevice_Toggle();
+    return HumidifierDevice_Toggle(id);
 }
 
 
-HumidifierStatus DeviceManager_GetHumidifierStatus(void)
+HumidifierStatus DeviceManager_GetHumidifierStatus(uint8_t id)
 {
     HumidifierStatus status = {
         .available = false,
@@ -281,22 +294,26 @@ HumidifierStatus DeviceManager_GetHumidifierStatus(void)
         .mist_on = false,
     };
 
-    if (!humidifier_ready) {
+    if (id >= HUMIDIFIER_COUNT) {
         return status;
     }
 
     status.available =
-        HumidifierDevice_IsAvailable();
+        HumidifierDevice_IsAvailable(id);
+
+    if (!status.available) {
+        return status;
+    }
 
     status.busy =
-        HumidifierDevice_IsBusy();
+        HumidifierDevice_IsBusy(id);
 
-    // The servo presses the MIST button.
     // Actual mist output is not measured.
     status.mist_state_known = false;
 
     return status;
 }
+
 
 
 // ==================================================
@@ -325,9 +342,24 @@ SoilStatus DeviceManager_GetSoilStatus(void)
     status.raw = raw;
     status.valid = true;
 
-    // Calibration values must be measured
-    // using the actual soil moisture sensor.
-    status.calibrated = false;
+    // Air/water reference calibration.
+    const float dry_raw = 2661.0f;
+    const float wet_raw = 2415.0f;
+
+    float percent =
+        (dry_raw - (float)raw) /
+        (dry_raw - wet_raw) * 100.0f;
+
+    if (percent < 0.0f) {
+        percent = 0.0f;
+    }
+
+    if (percent > 100.0f) {
+        percent = 100.0f;
+    }
+
+    status.percent = percent;
+    status.calibrated = true;
 
     return status;
 }

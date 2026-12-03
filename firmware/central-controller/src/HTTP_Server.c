@@ -11,6 +11,7 @@
 
 #include "HTTP_Server.h"
 #include "Device_Manager.h"
+#include "Humidifier_Device.h"
 
 static const char *TAG = "HTTP_Server";
 
@@ -178,8 +179,11 @@ static esp_err_t handle_status(httpd_req_t *req)
     OutletStatus outlet =
         DeviceManager_GetOutletStatus();
 
-    HumidifierStatus humidifier =
-        DeviceManager_GetHumidifierStatus();
+    HumidifierStatus humidifier1 =
+        DeviceManager_GetHumidifierStatus(HUMIDIFIER_1);
+
+    HumidifierStatus humidifier2 =
+        DeviceManager_GetHumidifierStatus(HUMIDIFIER_2);
 
     SoilStatus soil =
         DeviceManager_GetSoilStatus();
@@ -209,10 +213,15 @@ static esp_err_t handle_status(httpd_req_t *req)
         strcpy(soil_percent, "null");
     }
 
-    const char *mist_state = "null";
+    const char *mist_state1 = "null";
+    const char *mist_state2 = "null";
 
-    if (humidifier.mist_state_known) {
-        mist_state = json_bool(humidifier.mist_on);
+    if (humidifier1.mist_state_known) {
+        mist_state1 = json_bool(humidifier1.mist_on);
+    }
+
+    if (humidifier2.mist_state_known) {
+        mist_state2 = json_bool(humidifier2.mist_on);
     }
 
     char body[1024];
@@ -243,6 +252,13 @@ static esp_err_t handle_status(httpd_req_t *req)
             "\"mist_on\":%s"
           "},"
 
+          "\"humidifier2\":{"
+            "\"available\":%s,"
+            "\"busy\":%s,"
+            "\"mist_state_known\":%s,"
+            "\"mist_on\":%s"
+          "},"
+
           "\"soil\":{"
             "\"valid\":%s,"
             "\"raw\":%s,"
@@ -260,10 +276,15 @@ static esp_err_t handle_status(httpd_req_t *req)
         json_bool(outlet.on),
         (unsigned long)outlet.remaining_seconds,
 
-        json_bool(humidifier.available),
-        json_bool(humidifier.busy),
-        json_bool(humidifier.mist_state_known),
-        mist_state,
+        json_bool(humidifier1.available),
+        json_bool(humidifier1.busy),
+        json_bool(humidifier1.mist_state_known),
+        mist_state1,
+
+        json_bool(humidifier2.available),
+        json_bool(humidifier2.busy),
+        json_bool(humidifier2.mist_state_known),
+        mist_state2,
 
         json_bool(soil.valid),
         soil_raw,
@@ -393,11 +414,16 @@ static esp_err_t control_outlet(
 // ==================================================
 
 static esp_err_t control_humidifier(
+    uint8_t id,
     const char *action
 )
 {
+    if (id >= HUMIDIFIER_COUNT) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
     if (strcmp(action, "toggle_mist") == 0) {
-        return DeviceManager_ToggleHumidifier();
+        return DeviceManager_ToggleHumidifier(id);
     }
 
     return ESP_ERR_INVALID_ARG;
@@ -537,11 +563,23 @@ static esp_err_t handle_control(httpd_req_t *req)
             value
         );
 
-    } else if (
+        } else if (
         strcmp(device, "humidifier_01") == 0
     ) {
 
-        result = control_humidifier(action);
+        result = control_humidifier(
+            HUMIDIFIER_1,
+            action
+        );
+
+    } else if (
+        strcmp(device, "humidifier_02") == 0
+    ) {
+
+        result = control_humidifier(
+            HUMIDIFIER_2,
+            action
+        );
 
     } else {
 

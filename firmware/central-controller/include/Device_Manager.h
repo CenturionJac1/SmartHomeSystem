@@ -66,8 +66,8 @@ esp_err_t DeviceManager_CancelOutletTimer(void);
 OutletStatus DeviceManager_GetOutletStatus(void);
 
 // Humidifier
-esp_err_t DeviceManager_ToggleHumidifier(void);
-HumidifierStatus DeviceManager_GetHumidifierStatus(void);
+esp_err_t DeviceManager_ToggleHumidifier(uint8_t id);
+HumidifierStatus DeviceManager_GetHumidifierStatus(uint8_t id);
 
 // Soil moisture
 SoilStatus DeviceManager_GetSoilStatus(void);
