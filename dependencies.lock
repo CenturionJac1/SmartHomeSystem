@@ -141,7 +141,7 @@ dependencies:
   idf:
     source:
       type: idf
-    version: 6.1.0
+    version: 6.1.1
 direct_dependencies:
 - espressif/ethernet_init
 manifest_hash: 49af22513a3e1e5203a0db42de138a13ca7c4919654be2511a286daa312bc2a7
