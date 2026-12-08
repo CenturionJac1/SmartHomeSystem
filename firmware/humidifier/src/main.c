@@ -22,6 +22,11 @@
 
 #define HUMIDIFIER_1_GPIO GPIO_NUM_7
 #define HUMIDIFIER_2_GPIO GPIO_NUM_8
+#ifdef SINGLE_HUMIDIFIER_NODE
+#define ACTIVE_HUMIDIFIER_COUNT 1
+#else
+#define ACTIVE_HUMIDIFIER_COUNT HUMIDIFIER_COUNT
+#endif
 
 #define PRESS_LEVEL 1
 #define REST_LEVEL 0
@@ -239,7 +244,7 @@ esp_err_t HumidifierDevice_Init(void)
     unsigned ready_count = 0;
 
     for (uint8_t i = 0;
-         i < HUMIDIFIER_COUNT;
+         i < ACTIVE_HUMIDIFIER_COUNT;
          i++) {
 
         esp_err_t err =
@@ -268,7 +273,7 @@ esp_err_t HumidifierDevice_Init(void)
         TAG,
         "%u/%u humidifier modules initialized",
         ready_count,
-        (unsigned)HUMIDIFIER_COUNT
+        (unsigned)ACTIVE_HUMIDIFIER_COUNT
     );
 
     return first_error;
