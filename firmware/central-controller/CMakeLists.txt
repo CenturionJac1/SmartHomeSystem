@@ -4,6 +4,7 @@ idf_component_register(
         "src/main.c"
         "src/Device_Manager.c"
         "src/HTTP_Server.c"
+        "src/Node_Discovery.c"
 
         "../smart-light/src/main.c"
         "../smart-light/src/FSM.c"

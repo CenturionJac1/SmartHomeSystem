@@ -11,11 +11,12 @@
 
 #include "Device_Manager.h"
 #include "HTTP_Server.h"
+#include "Node_Discovery.h"
 
 #define WIFI_AP_SSID        "SmartHomeSystem"
 #define WIFI_AP_PASSWORD    "SmartHome2026"
 #define WIFI_AP_CHANNEL     6
-#define WIFI_AP_MAX_CONN    4
+#define WIFI_AP_MAX_CONN    8
 
 static const char *TAG = "Central_Controller";
 
@@ -212,7 +213,7 @@ void app_main(void)
     }
 
     ESP_ERROR_CHECK(initialize_network());
-
+    ESP_ERROR_CHECK(NodeDiscovery_Init());
     ESP_ERROR_CHECK(HTTPServer_Start());
 
     ESP_LOGI(TAG, "Smart Home Controller started");
