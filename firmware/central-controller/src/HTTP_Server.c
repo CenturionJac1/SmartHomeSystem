@@ -11,7 +11,6 @@
 
 #include "HTTP_Server.h"
 #include "Device_Manager.h"
-#include "Humidifier_Device.h"
 
 static const char *TAG = "HTTP_Server";
 

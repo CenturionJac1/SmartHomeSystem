@@ -1,13 +1,14 @@
-
 #ifndef DEVICE_MANAGER_H
 #define DEVICE_MANAGER_H
 
 #include <stdbool.h>
 #include <stdint.h>
 #include "esp_err.h"
-#include "Power_Sensor.h"
 
-// Light operating states.
+#define HUMIDIFIER_1 0
+#define HUMIDIFIER_2 1
+#define HUMIDIFIER_COUNT 2
+
 typedef enum {
     LIGHT_AUTO_OFF   = 0,
     LIGHT_AUTO_ON    = 1,
@@ -22,7 +23,17 @@ typedef enum {
     LIGHT_MODE_OFF  = 2
 } LightMode;
 
-// Light and PIR status
+typedef struct {
+    bool valid;
+    float voltage;
+    float current;
+    float watts;
+    float energy_kwh;
+    float frequency;
+    float power_factor;
+    bool alarm;
+} PowerSensorStatus;
+
 typedef struct {
     bool available;
     LightState state;
@@ -30,7 +41,6 @@ typedef struct {
     bool sensor_error;
 } LightStatus;
 
-// Outlet status
 typedef struct {
     bool available;
     bool on;
@@ -38,7 +48,6 @@ typedef struct {
     PowerSensorStatus power;
 } OutletStatus;
 
-// Humidifier status
 typedef struct {
     bool available;
     bool busy;
@@ -46,7 +55,6 @@ typedef struct {
     bool mist_on;
 } HumidifierStatus;
 
-// Soil moisture status
 typedef struct {
     bool valid;
     int raw;
@@ -54,24 +62,42 @@ typedef struct {
     float percent;
 } SoilStatus;
 
-// Initialize all integrated devices
+/* Initialize remote device management. */
+
 esp_err_t DeviceManager_Init(void);
 
-// Light
-esp_err_t DeviceManager_SetLightMode(LightMode mode);
+/* Smart Light */
+
+esp_err_t DeviceManager_SetLightMode(
+    LightMode mode
+);
+
 LightStatus DeviceManager_GetLightStatus(void);
 
-// Outlet
+/* Smart Outlet */
+
 esp_err_t DeviceManager_SetOutlet(bool on);
-esp_err_t DeviceManager_SetOutletTimer(uint32_t seconds);
+
+esp_err_t DeviceManager_SetOutletTimer(
+    uint32_t seconds
+);
+
 esp_err_t DeviceManager_CancelOutletTimer(void);
+
 OutletStatus DeviceManager_GetOutletStatus(void);
 
-// Humidifier
-esp_err_t DeviceManager_ToggleHumidifier(uint8_t id);
-HumidifierStatus DeviceManager_GetHumidifierStatus(uint8_t id);
+/* Humidifier */
 
-// Soil moisture
+esp_err_t DeviceManager_ToggleHumidifier(
+    uint8_t id
+);
+
+HumidifierStatus DeviceManager_GetHumidifierStatus(
+    uint8_t id
+);
+
+/* Soil Moisture */
+
 SoilStatus DeviceManager_GetSoilStatus(void);
 
 #endif

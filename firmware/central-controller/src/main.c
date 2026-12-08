@@ -187,41 +187,91 @@ static esp_err_t initialize_network(void)
 void app_main(void)
 {
     ESP_LOGI(TAG, "================================");
+
     ESP_LOGI(TAG, "Smart Home System");
-    ESP_LOGI(TAG, "Single ESP32-S3 Controller");
+
+    ESP_LOGI(TAG, "Distributed Central Controller");
+
+    ESP_LOGI(TAG, "Five ESP32-S3 Architecture");
+
     ESP_LOGI(TAG, "Standalone Wi-Fi Access Point");
+
     ESP_LOGI(TAG, "================================");
 
-    ESP_ERROR_CHECK(initialize_nvs());
 
-    esp_err_t device_result = DeviceManager_Init();
+    /* Initialize persistent storage. */
 
-    if (device_result != ESP_OK) {
+    ESP_ERROR_CHECK(
+        initialize_nvs()
+    );
 
-        ESP_LOGW(
-            TAG,
-            "Device initialization warning: %s",
-            esp_err_to_name(device_result)
-        );
 
-    } else {
+    /* Start the central Wi-Fi access point. */
 
-        ESP_LOGI(
-            TAG,
-            "All device modules initialized"
-        );
-    }
+    ESP_ERROR_CHECK(
+        initialize_network()
+    );
 
-    ESP_ERROR_CHECK(initialize_network());
-    ESP_ERROR_CHECK(NodeDiscovery_Init());
-    ESP_ERROR_CHECK(HTTPServer_Start());
 
-    ESP_LOGI(TAG, "Smart Home Controller started");
-    ESP_LOGI(TAG, "Connect to Wi-Fi: %s", WIFI_AP_SSID);
+    /* Start UDP node discovery. */
+
+    ESP_ERROR_CHECK(
+        NodeDiscovery_Init()
+    );
+
+
+    /* Start remote device polling. */
+
+    ESP_ERROR_CHECK(
+        DeviceManager_Init()
+    );
+
+
+    /* Start the browser-facing HTTP server. */
+
+    ESP_ERROR_CHECK(
+        HTTPServer_Start()
+    );
+
+
+    ESP_LOGI(
+        TAG,
+        "Distributed Smart Home Controller started"
+    );
+
+    ESP_LOGI(
+        TAG,
+        "Connect to Wi-Fi: %s",
+        WIFI_AP_SSID
+    );
+
+    ESP_LOGI(
+        TAG,
+        "Dashboard: http://192.168.4.1"
+    );
+
+    ESP_LOGI(
+        TAG,
+        "Waiting for remote device nodes"
+    );
+
+    ESP_LOGI(TAG, "Expected nodes:");
+
+    ESP_LOGI(TAG, "Node 1: Smart Light");
+
+    ESP_LOGI(TAG, "Node 2: Smart Outlet + PZEM");
+
+    ESP_LOGI(TAG, "Node 3: Humidifier 1");
+
+    ESP_LOGI(TAG, "Node 5: Soil Moisture");
 
     ESP_LOGI(TAG, "Available HTTP endpoints:");
+
     ESP_LOGI(TAG, "GET  /");
+
     ESP_LOGI(TAG, "GET  /ping");
+
     ESP_LOGI(TAG, "GET  /status");
+
     ESP_LOGI(TAG, "POST /control");
 }
