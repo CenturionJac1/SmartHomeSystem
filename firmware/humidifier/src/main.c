@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <stdatomic.h>
 
-#include "driver/ledc.h"
+#include "driver/gpio.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -20,11 +20,12 @@
 #include "protocol_examples_common.h"
 #endif
 
-#define SERVO_1_GPIO 7
-#define SERVO_2_GPIO 8
+#define HUMIDIFIER_1_GPIO GPIO_NUM_7
+#define HUMIDIFIER_2_GPIO GPIO_NUM_8
 
-#define REST_US 1500
-#define PRESS_US 1600
+#define PRESS_LEVEL 1
+#define REST_LEVEL 0
+
 #define PRESS_MS 250
 #define RETURN_MS 350
 
@@ -32,99 +33,84 @@ static const char *TAG = "humidifier";
 
 typedef struct {
     uint8_t id;
-    int gpio;
-    ledc_channel_t channel;
+    gpio_num_t gpio;
 
     SemaphoreHandle_t ready;
     TaskHandle_t task;
 
     atomic_bool available;
-} ServoDevice;
+} ButtonDevice;
 
-static ServoDevice servos[HUMIDIFIER_COUNT] = {
+static ButtonDevice buttons[HUMIDIFIER_COUNT] = {
     {
         .id = HUMIDIFIER_1,
-        .gpio = SERVO_1_GPIO,
-        .channel = LEDC_CHANNEL_0,
+        .gpio = HUMIDIFIER_1_GPIO,
         .available = false,
     },
     {
         .id = HUMIDIFIER_2,
-        .gpio = SERVO_2_GPIO,
-        .channel = LEDC_CHANNEL_1,
+        .gpio = HUMIDIFIER_2_GPIO,
         .available = false,
     },
 };
 
 static bool initialized = false;
 
-static unsigned pulse_to_duty(unsigned pulse_us)
+
+/* Independent button control task */
+
+static void run_button(void *arg)
 {
-    return (pulse_us * 8192U + 10000U) / 20000U;
-}
-
-static esp_err_t set_servo_pulse(
-    ServoDevice *servo,
-    unsigned pulse_us
-)
-{
-    esp_err_t result = ledc_set_duty(
-        LEDC_LOW_SPEED_MODE,
-        servo->channel,
-        pulse_to_duty(pulse_us)
-    );
-
-    if (result != ESP_OK) {
-        return result;
-    }
-
-    return ledc_update_duty(
-        LEDC_LOW_SPEED_MODE,
-        servo->channel
-    );
-}
-
-static void run_servo(void *arg)
-{
-    ServoDevice *servo = (ServoDevice *)arg;
+    ButtonDevice *button = (ButtonDevice *)arg;
 
     vTaskDelay(pdMS_TO_TICKS(RETURN_MS));
 
-    xSemaphoreGive(servo->ready);
+    xSemaphoreGive(button->ready);
 
     while (true) {
+
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
 
         ESP_LOGI(
             TAG,
             "Humidifier %u: pressing MIST button",
-            (unsigned)(servo->id + 1)
+            (unsigned)(button->id + 1)
         );
 
-        esp_err_t press_result =
-            set_servo_pulse(servo, PRESS_US);
+        esp_err_t press_result = gpio_set_level(
+            button->gpio,
+            PRESS_LEVEL
+        );
 
         if (press_result == ESP_OK) {
-            vTaskDelay(pdMS_TO_TICKS(PRESS_MS));
+
+            vTaskDelay(
+                pdMS_TO_TICKS(PRESS_MS)
+            );
         }
 
-        esp_err_t rest_result =
-            set_servo_pulse(servo, REST_US);
+        esp_err_t rest_result = gpio_set_level(
+            button->gpio,
+            REST_LEVEL
+        );
 
         if (rest_result != ESP_OK) {
+
             ESP_LOGE(
                 TAG,
-                "Humidifier %u: servo return failed: %s",
-                (unsigned)(servo->id + 1),
+                "Humidifier %u: button release failed: %s",
+                (unsigned)(button->id + 1),
                 esp_err_to_name(rest_result)
             );
 
-            atomic_store(&servo->available, false);
+            atomic_store(
+                &button->available,
+                false
+            );
 
-            ledc_stop(
-                LEDC_LOW_SPEED_MODE,
-                servo->channel,
-                0
+            gpio_set_direction(
+                button->gpio,
+                GPIO_MODE_INPUT
             );
 
             vTaskDelete(NULL);
@@ -132,92 +118,113 @@ static void run_servo(void *arg)
         }
 
         if (press_result != ESP_OK) {
+
             ESP_LOGE(
                 TAG,
-                "Humidifier %u: servo press failed: %s",
-                (unsigned)(servo->id + 1),
+                "Humidifier %u: button press failed: %s",
+                (unsigned)(button->id + 1),
                 esp_err_to_name(press_result)
             );
         }
 
-        vTaskDelay(pdMS_TO_TICKS(RETURN_MS));
+        vTaskDelay(
+            pdMS_TO_TICKS(RETURN_MS)
+        );
 
         ESP_LOGI(
             TAG,
-            "Humidifier %u: servo ready",
-            (unsigned)(servo->id + 1)
+            "Humidifier %u: button ready",
+            (unsigned)(button->id + 1)
         );
 
-        xSemaphoreGive(servo->ready);
+        xSemaphoreGive(button->ready);
     }
 }
 
-static esp_err_t initialize_servo(ServoDevice *servo)
-{
-    const ledc_channel_config_t channel = {
-        .gpio_num = servo->gpio,
-        .speed_mode = LEDC_LOW_SPEED_MODE,
-        .channel = servo->channel,
-        .timer_sel = LEDC_TIMER_0,
-        .duty = pulse_to_duty(REST_US),
-    };
 
-    esp_err_t err = ledc_channel_config(&channel);
+/* Initialize one humidifier GPIO */
+
+static esp_err_t initialize_button(
+    ButtonDevice *button
+)
+{
+    esp_err_t err;
+
+    err = gpio_reset_pin(button->gpio);
 
     if (err != ESP_OK) {
         return err;
     }
 
-    servo->ready = xSemaphoreCreateBinary();
+    err = gpio_set_level(
+        button->gpio,
+        REST_LEVEL
+    );
 
-    if (servo->ready == NULL) {
-        ledc_stop(
-            LEDC_LOW_SPEED_MODE,
-            servo->channel,
-            0
-        );
+    if (err != ESP_OK) {
+        return err;
+    }
 
+    err = gpio_set_direction(
+        button->gpio,
+        GPIO_MODE_OUTPUT
+    );
+
+    if (err != ESP_OK) {
+        return err;
+    }
+
+    button->ready = xSemaphoreCreateBinary();
+
+    if (button->ready == NULL) {
         return ESP_ERR_NO_MEM;
     }
 
     const char *task_name =
-        servo->id == HUMIDIFIER_1
-        ? "mist_servo_1"
-        : "mist_servo_2";
+        button->id == HUMIDIFIER_1
+        ? "mist_button_1"
+        : "mist_button_2";
 
     BaseType_t result = xTaskCreate(
-        run_servo,
+        run_button,
         task_name,
         3072,
-        servo,
+        button,
         5,
-        &servo->task
+        &button->task
     );
 
     if (result != pdPASS) {
-        vSemaphoreDelete(servo->ready);
-        servo->ready = NULL;
 
-        ledc_stop(
-            LEDC_LOW_SPEED_MODE,
-            servo->channel,
-            0
+        vSemaphoreDelete(button->ready);
+
+        button->ready = NULL;
+
+        gpio_set_level(
+            button->gpio,
+            REST_LEVEL
         );
 
         return ESP_ERR_NO_MEM;
     }
 
-    atomic_store(&servo->available, true);
+    atomic_store(
+        &button->available,
+        true
+    );
 
     ESP_LOGI(
         TAG,
         "Humidifier %u initialized on GPIO %d",
-        (unsigned)(servo->id + 1),
-        servo->gpio
+        (unsigned)(button->id + 1),
+        (int)button->gpio
     );
 
     return ESP_OK;
 }
+
+
+/* Initialize both humidifiers */
 
 esp_err_t HumidifierDevice_Init(void)
 {
@@ -225,31 +232,25 @@ esp_err_t HumidifierDevice_Init(void)
         return ESP_ERR_INVALID_STATE;
     }
 
-    const ledc_timer_config_t timer = {
-        .speed_mode = LEDC_LOW_SPEED_MODE,
-        .duty_resolution = LEDC_TIMER_13_BIT,
-        .timer_num = LEDC_TIMER_0,
-        .freq_hz = 50,
-        .clk_cfg = LEDC_AUTO_CLK,
-    };
-
-    esp_err_t err = ledc_timer_config(&timer);
-
-    if (err != ESP_OK) {
-        return err;
-    }
-
     initialized = true;
 
     esp_err_t first_error = ESP_OK;
+
     unsigned ready_count = 0;
 
-    for (uint8_t i = 0; i < HUMIDIFIER_COUNT; i++) {
-        err = initialize_servo(&servos[i]);
+    for (uint8_t i = 0;
+         i < HUMIDIFIER_COUNT;
+         i++) {
+
+        esp_err_t err =
+            initialize_button(&buttons[i]);
 
         if (err == ESP_OK) {
+
             ready_count++;
+
         } else {
+
             ESP_LOGE(
                 TAG,
                 "Humidifier %u initialization failed: %s",
@@ -273,27 +274,38 @@ esp_err_t HumidifierDevice_Init(void)
     return first_error;
 }
 
+
+/* Request a MIST button press */
+
 esp_err_t HumidifierDevice_Toggle(uint8_t id)
 {
     if (id >= HUMIDIFIER_COUNT) {
         return ESP_ERR_INVALID_ARG;
     }
 
-    ServoDevice *servo = &servos[id];
+    ButtonDevice *button = &buttons[id];
 
-    if (!atomic_load(&servo->available) ||
-        servo->ready == NULL) {
+    if (!atomic_load(&button->available) ||
+        button->ready == NULL) {
+
         return ESP_ERR_INVALID_STATE;
     }
 
-    if (xSemaphoreTake(servo->ready, 0) != pdTRUE) {
+    if (xSemaphoreTake(
+            button->ready,
+            0
+        ) != pdTRUE) {
+
         return ESP_ERR_INVALID_STATE;
     }
 
-    xTaskNotifyGive(servo->task);
+    xTaskNotifyGive(button->task);
 
     return ESP_OK;
 }
+
+
+/* Check whether a humidifier is available */
 
 bool HumidifierDevice_IsAvailable(uint8_t id)
 {
@@ -301,8 +313,13 @@ bool HumidifierDevice_IsAvailable(uint8_t id)
         return false;
     }
 
-    return atomic_load(&servos[id].available);
+    return atomic_load(
+        &buttons[id].available
+    );
 }
+
+
+/* Check whether a button press is in progress */
 
 bool HumidifierDevice_IsBusy(uint8_t id)
 {
@@ -310,13 +327,15 @@ bool HumidifierDevice_IsBusy(uint8_t id)
         return false;
     }
 
-    ServoDevice *servo = &servos[id];
+    ButtonDevice *button = &buttons[id];
 
-    if (servo->ready == NULL) {
+    if (button->ready == NULL) {
         return false;
     }
 
-    return uxSemaphoreGetCount(servo->ready) == 0;
+    return uxSemaphoreGetCount(
+        button->ready
+    ) == 0;
 }
 
 #ifndef SMART_HOME_INTEGRATED
@@ -354,7 +373,7 @@ static esp_err_t handle_toggle(httpd_req_t *req)
 
         return httpd_resp_sendstr(
             req,
-            "Servo unavailable"
+            "Humidifier unavailable or busy"
         );
     }
 

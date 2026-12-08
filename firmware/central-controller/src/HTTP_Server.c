@@ -224,6 +224,33 @@ static esp_err_t handle_status(httpd_req_t *req)
         mist_state2 = json_bool(humidifier2.mist_on);
     }
 
+    char voltage[24] = "null";
+    char current[24] = "null";
+    char watts[24] = "null";
+    char energy_kwh[24] = "null";
+    char frequency[24] = "null";
+    char power_factor[24] = "null";
+
+    if (outlet.power.valid) {
+        snprintf(voltage, sizeof(voltage),
+                "%.1f", (double)outlet.power.voltage);
+
+        snprintf(current, sizeof(current),
+                "%.3f", (double)outlet.power.current);
+
+        snprintf(watts, sizeof(watts),
+                "%.1f", (double)outlet.power.watts);
+
+        snprintf(energy_kwh, sizeof(energy_kwh),
+                "%.3f", (double)outlet.power.energy_kwh);
+
+        snprintf(frequency, sizeof(frequency),
+                "%.1f", (double)outlet.power.frequency);
+
+        snprintf(power_factor, sizeof(power_factor),
+                "%.2f", (double)outlet.power.power_factor);
+    }
+
     char body[1024];
 
     int length = snprintf(
@@ -242,7 +269,14 @@ static esp_err_t handle_status(httpd_req_t *req)
             "\"available\":%s,"
             "\"on\":%s,"
             "\"remaining_seconds\":%lu,"
-            "\"watts\":null"
+            "\"power_valid\":%s,"
+            "\"voltage\":%s,"
+            "\"current\":%s,"
+            "\"watts\":%s,"
+            "\"energy_kwh\":%s,"
+            "\"frequency\":%s,"
+            "\"power_factor\":%s,"
+            "\"alarm\":%s"
           "},"
 
           "\"humidifier\":{"
@@ -275,6 +309,16 @@ static esp_err_t handle_status(httpd_req_t *req)
         json_bool(outlet.available),
         json_bool(outlet.on),
         (unsigned long)outlet.remaining_seconds,
+        json_bool(outlet.power.valid),
+        voltage,
+        current,
+        watts,
+        energy_kwh,
+        frequency,
+        power_factor,
+        outlet.power.valid
+            ? json_bool(outlet.power.alarm)
+            : "null",
 
         json_bool(humidifier1.available),
         json_bool(humidifier1.busy),

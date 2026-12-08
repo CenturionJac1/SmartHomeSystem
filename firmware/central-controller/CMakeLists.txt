@@ -12,6 +12,7 @@ idf_component_register(
         "../smart-light/src/Timer.c"
 
         "../smart-outlet/src/main.c"
+        "../smart-outlet/src/Power_Sensor.c"
 
         "../humidifier/src/main.c"
 
@@ -28,6 +29,7 @@ idf_component_register(
         driver
         esp_driver_gpio
         esp_driver_ledc
+        esp_driver_uart
         esp_adc
         esp_timer
         esp_http_server

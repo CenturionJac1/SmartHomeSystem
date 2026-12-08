@@ -3,6 +3,7 @@
 
 #include "Light_Device.h"
 #include "Outlet_Device.h"
+#include "Power_Sensor.h"
 #include "Humidifier_Device.h"
 #include "Soil_Device.h"
 
@@ -116,6 +117,16 @@ esp_err_t DeviceManager_Init(void)
         if (first_error == ESP_OK) {
             first_error = result;
         }
+    }
+
+    esp_err_t power_result = PowerSensor_Init();
+
+    if (power_result != ESP_OK) {
+        ESP_LOGW(
+            TAG,
+            "Power sensor initialization failed: %s",
+            esp_err_to_name(power_result)
+        );
     }
 
     manager_initialized = true;
@@ -240,6 +251,8 @@ OutletStatus DeviceManager_GetOutletStatus(void)
         .on = false,
         .remaining_seconds = 0,
     };
+
+    status.power = PowerSensor_GetStatus();
 
     if (!outlet_ready) {
         return status;

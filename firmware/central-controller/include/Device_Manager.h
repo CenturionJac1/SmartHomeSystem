@@ -5,6 +5,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "esp_err.h"
+#include "Power_Sensor.h"
 
 // Light operating states.
 typedef enum {
@@ -34,6 +35,7 @@ typedef struct {
     bool available;
     bool on;
     uint32_t remaining_seconds;
+    PowerSensorStatus power;
 } OutletStatus;
 
 // Humidifier status

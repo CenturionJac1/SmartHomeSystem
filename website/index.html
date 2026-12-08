@@ -1459,7 +1459,27 @@
             if (outlet && outlet.available !== false && asBool(outlet.on) !== null) {
                 states.set('outlet_01', {
                     on: asBool(outlet.on),
-                    watts: Number.isFinite(outlet.watts) ? outlet.watts : null,
+                    power_valid: outlet.power_valid === true,
+
+                    watts: Number.isFinite(outlet.watts)
+                        ? outlet.watts : null,
+
+                    voltage: Number.isFinite(outlet.voltage)
+                        ? outlet.voltage : null,
+
+                    current: Number.isFinite(outlet.current)
+                        ? outlet.current : null,
+
+                    energy_kwh: Number.isFinite(outlet.energy_kwh)
+                        ? outlet.energy_kwh : null,
+
+                    frequency: Number.isFinite(outlet.frequency)
+                        ? outlet.frequency : null,
+
+                    power_factor: Number.isFinite(outlet.power_factor)
+                        ? outlet.power_factor : null,
+
+                    alarm: asBool(outlet.alarm),
                     remaining_seconds: Number.isFinite(outlet.remaining_seconds)
                         ? Math.max(0, outlet.remaining_seconds) : 0
                 });
@@ -2691,34 +2711,96 @@
             );
 
             const power = el(
-
                 'div',
-
                 undefined,
-
                 'metric-panel'
-
             );
+
+            const powerValid =
+                demo
+                    ? Number.isFinite(state?.watts)
+                    : state?.power_valid === true;
+
+            function formatPowerMetric(value, digits, unit) {
+                return powerValid && Number.isFinite(value)
+                    ? value.toFixed(digits) + unit
+                    : '—' + unit;
+            }
 
             power.append(
-
-                el('div', demo ? 'Current Power' : 'Current Power (not measured)', 'label'),
+                el('div', 'Current Power', 'label'),
 
                 el(
-
                     'div',
-
-                    Number.isFinite(state?.watts)
-
-                        ? state.watts.toFixed(1) + ' W'
-
-                        : '— W',
-
+                    formatPowerMetric(state?.watts, 1, ' W'),
                     'value'
+                ),
 
-                )
-
+                divider()
             );
+
+            const metrics = [
+                ['Voltage',
+                    formatPowerMetric(state?.voltage, 1, ' V')],
+
+                ['Current',
+                    formatPowerMetric(state?.current, 3, ' A')],
+
+                ['Energy',
+                    formatPowerMetric(state?.energy_kwh, 3, ' kWh')],
+
+                ['Frequency',
+                    formatPowerMetric(state?.frequency, 1, ' Hz')],
+
+                ['Power Factor',
+                    formatPowerMetric(state?.power_factor, 2, '')]
+            ];
+
+            for (const [label, value] of metrics) {
+
+                const metricRow = el(
+                    'div',
+                    undefined,
+                    'row'
+                );
+
+                metricRow.style.marginTop = '8px';
+
+                metricRow.append(
+                    el('span', label, 'detail'),
+                    el('strong', value)
+                );
+
+                power.append(metricRow);
+            }
+
+            const monitoring = el(
+                'div',
+                demo
+                    ? 'Simulation mode'
+                    : powerValid
+                        ? 'Monitoring active'
+                        : 'Waiting for power sensor'
+            );
+
+            if (powerValid && !demo) {
+                monitoring.style.color = 'var(--green)';
+            }
+
+            power.append(
+                divider(),
+                el('div', 'Power Monitoring', 'label'),
+                monitoring
+            );
+
+            if (!demo &&
+                powerValid &&
+                state?.alarm === true) {
+
+                power.append(
+                    el('div', 'Power alarm active', 'detail')
+                );
+            }
 
             card.append(power, divider());
 
