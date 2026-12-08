@@ -37,6 +37,9 @@ static bool valid_node_profile(
 {
     switch (node_id) {
 
+        case NODE_ID_LIGHT:
+            return profile == NODE_PROFILE_LIGHT;
+
         case NODE_ID_OUTLET:
             return profile == NODE_PROFILE_POWER_OUTLET;
 
@@ -144,7 +147,7 @@ static void expire_nodes(void)
 
     xSemaphoreTake(node_mutex, portMAX_DELAY);
 
-    for (int id = NODE_ID_OUTLET;
+    for (int id = NODE_ID_LIGHT;
          id <= NODE_ID_SOIL;
          id++) {
 
@@ -422,7 +425,7 @@ bool NodeDiscovery_GetNode(
 {
     if (node == NULL ||
         node_mutex == NULL ||
-        node_id < NODE_ID_OUTLET ||
+        node_id < NODE_ID_LIGHT ||
         node_id > NODE_ID_SOIL) {
 
         return false;
