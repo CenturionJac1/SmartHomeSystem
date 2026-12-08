@@ -1,4 +1,6 @@
 # Wifi credentials and other secrets
-
 secrets.h
+
+# Generated and local files
 build/
+.DS_Store
