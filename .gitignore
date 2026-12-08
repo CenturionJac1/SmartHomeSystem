@@ -1,3 +1,4 @@
 # Wifi credentials and other secrets
 
 secrets.h
+build/

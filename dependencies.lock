@@ -151,11 +151,11 @@ dependencies:
   idf:
     source:
       type: idf
-    version: 6.1.0
+    version: 6.1.1
 direct_dependencies:
 - espressif/cjson
 - espressif/ethernet_init
 - idf
-manifest_hash: 905edc0fbcbe69212242296a20546283f110b9c5d93697dee0b8efaa2754ad3d
+manifest_hash: 34c0037806fd4e3ffd282d5d914bf901e44f5a137f8c5951ccdffc1acc5b16b7
 target: esp32s3
 version: 3.0.0
