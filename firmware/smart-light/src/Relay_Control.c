@@ -1,5 +1,5 @@
 #include "Relay_Control.h"
-#include "Config.h"
+#include "../include/Config.h"
 #include "driver/gpio.h"
 
 void Relay_Init(void) {

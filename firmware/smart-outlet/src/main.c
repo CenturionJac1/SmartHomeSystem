@@ -4,7 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "config.h"
+#include "../include/config.h"
+#include "Outlet_Device.h"
 #include "esp_event.h"
 #include "esp_http_server.h"
 #include "esp_netif.h"
@@ -128,6 +129,142 @@ static esp_err_t handle_outlet(httpd_req_t *request)
     return httpd_resp_sendstr(request, response);
 }
 
+esp_err_t OutletDevice_Init(void)
+{
+    if (outlet_lock != NULL) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    ESP_ERROR_CHECK(
+        gpio_set_level(OUTLET_GPIO, !OUTLET_ACTIVE_LEVEL)
+    );
+
+    ESP_ERROR_CHECK(
+        gpio_set_direction(OUTLET_GPIO, GPIO_MODE_OUTPUT)
+    );
+
+    outlet_on = false;
+    off_at_us = 0;
+
+    outlet_lock = xSemaphoreCreateMutex();
+
+    if (outlet_lock == NULL) {
+        return ESP_ERR_NO_MEM;
+    }
+
+    const esp_timer_create_args_t timer_args = {
+        .callback = check_timer,
+        .name = "outlet_timer",
+    };
+
+    esp_timer_handle_t timer;
+
+    esp_err_t err = esp_timer_create(&timer_args, &timer);
+
+    if (err != ESP_OK) {
+        vSemaphoreDelete(outlet_lock);
+        outlet_lock = NULL;
+        return err;
+    }
+
+    err = esp_timer_start_periodic(timer, TIMER_CHECK_US);
+
+    if (err != ESP_OK) {
+        esp_timer_delete(timer);
+        vSemaphoreDelete(outlet_lock);
+        outlet_lock = NULL;
+        return err;
+    }
+
+    return ESP_OK;
+}
+
+esp_err_t OutletDevice_SetPower(bool on)
+{
+    if (outlet_lock == NULL) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    xSemaphoreTake(outlet_lock, portMAX_DELAY);
+
+    set_outlet(on, 0, esp_timer_get_time());
+
+    xSemaphoreGive(outlet_lock);
+
+    return ESP_OK;
+}
+
+esp_err_t OutletDevice_SetTimer(uint32_t seconds)
+{
+    if (outlet_lock == NULL) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    if (seconds == 0 || seconds > OUTLET_MAX_SECONDS) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    xSemaphoreTake(outlet_lock, portMAX_DELAY);
+
+    set_outlet(true, (int)seconds, esp_timer_get_time());
+
+    xSemaphoreGive(outlet_lock);
+
+    return ESP_OK;
+}
+
+esp_err_t OutletDevice_CancelTimer(void)
+{
+    if (outlet_lock == NULL) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    xSemaphoreTake(outlet_lock, portMAX_DELAY);
+
+    turn_off_if_due(esp_timer_get_time());
+
+    off_at_us = 0;
+
+    xSemaphoreGive(outlet_lock);
+
+    return ESP_OK;
+}
+
+esp_err_t OutletDevice_GetStatus(
+    bool *on,
+    uint32_t *remaining_seconds
+)
+{
+    if (outlet_lock == NULL) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    if (on == NULL || remaining_seconds == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    xSemaphoreTake(outlet_lock, portMAX_DELAY);
+
+    int64_t now_us = esp_timer_get_time();
+
+    turn_off_if_due(now_us);
+
+    *on = outlet_on;
+    *remaining_seconds = 0;
+
+    if (off_at_us > now_us) {
+        *remaining_seconds = (uint32_t)(
+            (off_at_us - now_us + US_PER_SECOND - 1)
+            / US_PER_SECOND
+        );
+    }
+
+    xSemaphoreGive(outlet_lock);
+
+    return ESP_OK;
+}
+
+#ifndef SMART_HOME_INTEGRATED
 void app_main(void)
 {
     // Start with the outlet OFF.
@@ -168,3 +305,4 @@ void app_main(void)
     ESP_ERROR_CHECK(httpd_register_uri_handler(server, &get_route));
     ESP_ERROR_CHECK(httpd_register_uri_handler(server, &post_route));
 }
+#endif
