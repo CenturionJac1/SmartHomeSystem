@@ -1,4 +1,14 @@
 dependencies:
+  espressif/cjson:
+    component_hash: e788323270d90738662d66fffa910bfe1fba019bba087f01557e70c40485b469
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.7.19~2
   espressif/ethernet_init:
     component_hash: 6268f857d06a1c414d38d38d74632e0d94074f8f653106bfa4a1d475a74f8fe0
     dependencies:
@@ -141,9 +151,11 @@ dependencies:
   idf:
     source:
       type: idf
-    version: 6.1.0
+    version: 6.1.1
 direct_dependencies:
+- espressif/cjson
 - espressif/ethernet_init
-manifest_hash: 49af22513a3e1e5203a0db42de138a13ca7c4919654be2511a286daa312bc2a7
+- idf
+manifest_hash: 34c0037806fd4e3ffd282d5d914bf901e44f5a137f8c5951ccdffc1acc5b16b7
 target: esp32s3
 version: 3.0.0
