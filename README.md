@@ -1,125 +1,82 @@
 # SmartHomeSystem
-Code for a Smart Home System that communicates over HTTP. Controls an outle,t a light fixture, a humidifier, and a plant moisture detector.
 
-# Firmware
+An ECE 4710 smart home system running on five ESP32-S3 boards. The central controller creates the `SmartHomeSystem` Wi-Fi network, serves a web dashboard, and exchanges HTTP requests with four device nodes. A phone or computer can monitor and control the system within Wi-Fi range without an external router or internet connection.
 
-ESP32 firmware for the smart lighting, soil moisture sensor, humidifier, and smart outlet. Each firmware module handles its own sensor readings or device outputs. The central controller connects the device nodes to the team dashboard.
+## System Architecture
 
-## Firmware Modules
+![SmartHomeSystem architecture showing the web dashboard, central controller, and four wireless device nodes](docs/system-architecture.webp)
 
-| Module | Function | Verification |
-| --- | --- | --- |
-| Smart lighting | Turns the light on when the PIR sensor detects motion and turns it off after 10 seconds without motion in automatic mode. | Built and flashed to an ESP32-S3. |
-| Soil moisture sensor | Reads an analog soil moisture sensor and exposes the raw ADC value through `GET /moisture`. | The endpoint returned JSON in a local test. |
-| Humidifier | Separate firmware target for humidifier control. | Build completed. Hardware operation and dashboard integration are pending. |
-| Smart outlet | Supports HTTP on/off control, state reporting, and a timed shutoff. | Firmware code is written. Build, hardware testing, and dashboard integration are pending. |
+The controller checks the nodes at their configured addresses and reports availability through the dashboard. The humidifier relay symbol in the diagram represents the switching function. The firmware sends momentary button presses through two GPIO outputs, one per humidifier channel.
 
-## Smart Lighting
+| Board | ESP-IDF project | IPv4 address | Peripheral signals |
+| --- | --- | --- | --- |
+| Central Controller | `firmware/central-controller` | `192.168.4.1` | Wi-Fi access point and dashboard |
+| Smart Light | `firmware/smart-light` | `192.168.4.10` | Relay IN → GPIO5, PIR OUT → GPIO14 |
+| Smart Outlet | `firmware/smart-outlet` | `192.168.4.11` | Relay IN → GPIO6, optional PZEM UART TX GPIO17 and RX GPIO18 |
+| Humidifier | `firmware/humidifier` | `192.168.4.12` | Button-press outputs on GPIO7 and GPIO8 |
+| Plant Sensor | `firmware/moisture-sensor` | `192.168.4.13` | Analog output → GPIO4 (ADC1 channel 3) |
 
-The lighting firmware reads a PIR motion sensor and drives a relay output. In automatic mode, motion turns the light on and resets the inactivity timer. The light turns off after 10 seconds without motion.
+Keep `firmware/shared/` alongside the projects. It contains the Wi-Fi configuration and shared node networking code. The nodes use fixed addresses and reconnect after interruptions. The controller assigns addresses to phones and computers via DHCP.
 
-| Setting | Default |
-| --- | --- |
-| PIR sensor output | GPIO 14 |
-| Relay control output | GPIO 5 |
-| Inactivity timeout | 10 seconds |
+## Build and Flash
 
-## Soil Moisture Sensor
-
-`GET /moisture` returns the raw ADC reading from the sensor.
-
-```json
-{"raw":2371}
-```
-
-To test the endpoint, use the sensor board's IP address from its serial monitor.
+Use an ESP-IDF 6.x environment, five ESP32-S3 boards, and a USB data cable. The controller's first build may need internet access to fetch cJSON. Connect each board by USB and flash its matching project separately. For example, from the repository root on macOS:
 
 ```bash
-MOISTURE_IP=172.20.10.2
-curl --fail --max-time 5 "http://$MOISTURE_IP/moisture"
-```
-
-The dashboard expects `soil.moisture` or `soil.percent` in the range 0–100. Measure dry and wet reference readings for the sensor before converting the raw ADC value to a percentage for the dashboard.
-
-## Humidifier
-
-The humidifier firmware builds as a separate target. Hardware testing and confirmation of the node's control API are pending. The dashboard is prepared to send on/off commands through the central controller and read the result from `humidifier.on` in `/status`.
-
-## Smart Outlet
-
-The outlet ESP32 controls a GPIO output and runs its shutoff timer locally. The firmware sets the output to OFF during initialization. The default pin is **GPIO 5, active high**. Update `OUTLET_GPIO` and `OUTLET_ACTIVE_LEVEL` in `smart-outlet/include/config.h` to match the hardware. If the outlet and lighting run on the same board, assign them separate output pins. Use a low-voltage LED as the demo load.
-
-### Outlet Node API
-
-| Method | Path | Behavior |
-| --- | --- | --- |
-| `GET` | `/outlet` | Read the output state and remaining timer duration. |
-| `POST` | `/outlet?state=on` | Turn on and clear any active timer. |
-| `POST` | `/outlet?state=off` | Turn off immediately and clear any active timer. |
-| `POST` | `/outlet?state=on&seconds=10` | Turn on and set a 10-second shutoff timer. |
-
-POST requests require the `X-Outlet-Control: 1` header and an empty body. The optional `seconds` parameter accepts whole numbers from 1 to 3,600 for `state=on`.
-
-```json
-{"on":true,"remaining_seconds":10}
-```
-
-`on` reports the firmware's commanded output state. `remaining_seconds` is `0` when no timer is active.
-
-### Build, Flash, and Test
-
-Activate ESP-IDF and run these commands from the `smart-outlet` directory.
-
-```bash
+cd firmware/central-controller
+ls /dev/cu.*
 idf.py set-target esp32s3
-idf.py menuconfig
+idf.py -p /dev/cu.usbserial-10 build flash monitor
 ```
 
-Set the Wi-Fi SSID and password under **Example Connection Configuration**. Save the configuration, then build and flash.
+Replace the example port with the detected port. Exit the serial monitor with `Ctrl+]`. Repeat these commands from each node's project directory. Use each node's serial log to check its Wi-Fi connection and IPv4 address.
+
+## Open the Dashboard
+
+1. Power the central controller, then power the four node boards.
+2. Connect a phone or computer to **SmartHomeSystem**. The development Wi-Fi password is in `firmware/shared/Network_Config.h`.
+3. If the device reports no internet access, stay connected and open the [dashboard](http://192.168.4.1/).
+
+The controller embeds `firmware/central-controller/src/index.html`. Rebuild and flash the controller after changing the dashboard HTML.
+
+## Device Controls
+
+| Device | Dashboard behavior |
+| --- | --- |
+| Smart Light | Select **ON**, **OFF**, or **AUTO**. In Auto mode, PIR motion turns the light on and resets a 10-second inactivity timer. |
+| Smart Outlet | Switch the relay on or off and set or cancel an auto-off timer of up to 3,600 seconds. The outlet node runs the timer locally. |
+| Outlet Power Sensor | A compatible PZEM meter provides voltage, current, active power, energy, frequency, and power factor. Readings are unavailable until the node receives valid meter data. |
+| Humidifiers | Each channel sends a 250 ms button pulse followed by a 350 ms recovery interval. The dashboard reports the physical mist state as unknown because the system has no mist feedback. |
+| Plant Sensor | The sensor node reports raw ADC data. The controller converts it to a relative moisture percentage using dry and wet references of 2661 and 2415. Adjust those values in `firmware/central-controller/src/Device_Manager.c` after calibration. |
+
+## HTTP API
+
+| Method | Controller route | Purpose |
+| --- | --- | --- |
+| GET | `/` | Embedded dashboard |
+| GET | `/ping` | Controller reachability |
+| GET | `/status` | Combined node status |
+| POST | `/control` | Form-encoded device command |
+
+| Device ID | Action | Value |
+| --- | --- | --- |
+| `light_01` | `mode` | `off`, `on`, `auto` |
+| `outlet_01` | `power` | `off`, `on` |
+| `outlet_01` | `timer` | Integer seconds from 1 to 3,600 |
+| `outlet_01` | `cancel_timer` | Omit |
+| `humidifier_01`, `humidifier_02` | `toggle_mist` | Omit |
 
 ```bash
-idf.py build
-idf.py -p /dev/cu.usbserial-10 flash monitor
+curl --fail --max-time 5 http://192.168.4.1/ping
+curl --fail --max-time 5 http://192.168.4.1/status
+curl --fail --max-time 5 http://192.168.4.13/moisture
 ```
 
-Replace the serial port with the one for your board. Use the IP printed in the serial monitor to test from a computer on the same network.
+## Verification
 
-```bash
-OUTLET_IP=192.168.1.104
-BASE="http://$OUTLET_IP"
+The 5-board release notes record successful builds of all five ESP32-S3 projects with ESP-IDF v6.0 and host-side checks of controller routing, status decoding, offline nodes, moisture display, and a light command. Physical flashing and the full five-board demo remain unverified for this release.
 
-curl --fail "$BASE/outlet"
-curl --fail -X POST -H 'X-Outlet-Control: 1' \
-  "$BASE/outlet?state=on&seconds=10"
-sleep 11
-curl --fail "$BASE/outlet"
-```
-
-The LED should turn on and then turn off automatically. The final request should return `{"on":false,"remaining_seconds":0}`.
-
-## Central Controller and Dashboard Integration
-
-The dashboard sends `GET /status` and `POST /control` to the same origin that serves the dashboard page. That origin needs to serve those endpoints or forward them to the central controller.
-
-| Owner | Integration responsibility |
-| --- | --- |
-| Device firmware | Flash and test each node. Provide the central controller team with the node IP address, endpoint paths, and example responses. |
-| Central controller | Translate dashboard commands into node requests and combine node states into the dashboard's `/status` response. |
-
-For the smart outlet, the controller needs these mappings.
-
-| Dashboard request | Controller action |
-| --- | --- |
-| `POST /control` with `{"device":"outlet","state":"on"}` or `"off"` | Forward to the outlet node's `POST /outlet?state=on` or `off` with `X-Outlet-Control: 1`. Return `{"success":true}` to the dashboard after the node accepts the command. |
-| `GET /status` | Read the outlet node's `GET /outlet` and include its `on` value as `outlet.on`. Include valid `light.mode` and `light.output` fields so the dashboard can enable the device controls. |
-
-An example dashboard status response is shown below.
-
-```json
-{
-  "light": {"mode":"auto","output":false},
-  "outlet": {"on":true}
-}
-```
-
-The supplied controller currently returns a `nodes` array from `/status` and accepts `node`, `light`, and `state` JSON fields on `/control`. The dashboard integration still needs the mappings above, along with support for the dashboard's form-encoded `cmd` field for lighting commands. The current dashboard has outlet ON/OFF buttons. The timed shutoff can be tested directly through the outlet node API.
+- [ ] Verify all four nodes appear online and recover after power cycling.
+- [ ] Verify manual and automatic light modes using the PIR sensor.
+- [ ] Verify outlet switching, timer expiration and cancellation, and PZEM readings with lab-approved test hardware.
+- [ ] Verify both humidifier channels and calibrate moisture readings with representative soil.
