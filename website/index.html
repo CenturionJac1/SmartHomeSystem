@@ -1524,6 +1524,8 @@
                     throw new Error('Timer must be between 1 and 3600 seconds.');
                 }
                 params.set('value', String(seconds));
+            } else if (id === 'humidifier_01' && action === 'water' && ['on', 'off'].includes(value)) {
+                params.set('value', value);
             } else if ((id === 'outlet_01' && action === 'cancel_timer') ||
                 ((id === 'humidifier_01' || id === 'humidifier_02') && action === 'toggle_mist')) {
                 // No value required.
@@ -3060,19 +3062,42 @@
             device,
             state
         ) {
-            if (!demo) {
-                card.append(el('div', 'Mist status', 'label'),
-                    el('div', onOff(state?.water), 'value'), divider(),
-                    el('p', 'Servo presses the mist button. Actual mist state is not independently measured.', 'detail'));
-                const toggle = button(state?.busy ? 'Servo busy…' : 'Toggle Mist',
-                    () => command(device.id, 'toggle_mist', null), 'btn primary full');
-                toggle.disabled = busy || !state?.available || state.busy;
-                card.append(toggle);
-                const panel = el('div', undefined, 'metric-panel');
-                panel.append(el('div', 'Servo status', 'label'),
-                    el('div', !state ? 'Unavailable' : state.busy ? 'Busy' : 'Ready'),
-                    el('div', device.id, 'detail'));
-                card.append(panel);
+            
+        if (!demo) {
+            card.append(
+                el('div', 'Commanded output', 'label'),
+                el('div', onOff(state?.water), 'value'),
+                divider(),
+                el('p', 'GPIO output state only. Actual mist is not independently measured.', 'detail')
+            );
+
+            const on = button(
+                'ON',
+                () => command(device.id, 'water', 'on'),
+                'btn primary full'
+            );
+
+            const off = button(
+                'OFF',
+                () => command(device.id, 'water', 'off'),
+                'btn full'
+            );
+
+            on.disabled = busy || !state?.available || state.busy;
+            off.disabled = busy || !state?.available || state.busy;
+
+            card.append(on, off);
+
+            const panel = el('div', undefined, 'metric-panel');
+
+            panel.append(
+                el('div', 'Controller status', 'label'),
+                el('div', !state?.available ? 'Unavailable' : state.busy ? 'Busy' : 'Ready'),
+                el('div', device.id, 'detail')
+            );
+
+            card.append(panel);
+
                 return;
             }
 

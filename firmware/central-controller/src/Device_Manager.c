@@ -376,16 +376,21 @@ static void poll_humidifier(void)
 
         status.busy =
             json_bool(root, "busy");
+        
+    /* Report commanded GPIO output, not measured mist. */
 
-        /*
-         * The physical mist state is unknown.
-         * A transistor button press does not
-         * provide actual mist-state feedback.
-         */
+    const cJSON *mist =
+        cJSON_GetObjectItemCaseSensitive(root, "mist_on");
 
-        status.mist_state_known = false;
+    status.mist_state_known =
+        status.available &&
+        json_bool(root, "mist_state_known") &&
+        cJSON_IsBool(mist);
 
-        status.mist_on = false;
+    status.mist_on =
+        status.mist_state_known &&
+        cJSON_IsTrue(mist);
+
 
         cJSON_Delete(root);
     }
@@ -869,6 +874,21 @@ esp_err_t DeviceManager_ToggleHumidifier(
     );
 }
 
+esp_err_t DeviceManager_SetHumidifier(
+    uint8_t id,
+    bool on
+)
+{
+    if (id != HUMIDIFIER_1) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    return send_control(
+        NODE_ID_HUMIDIFIER_1,
+        "water",
+        on ? "on" : "off"
+    );
+}
 
 HumidifierStatus DeviceManager_GetHumidifierStatus(
     uint8_t id)

@@ -92,6 +92,8 @@ esp_err_t DeviceManager_ToggleHumidifier(
     uint8_t id
 );
 
+esp_err_t DeviceManager_SetHumidifier(uint8_t id, bool on);
+
 HumidifierStatus DeviceManager_GetHumidifierStatus(
     uint8_t id
 );

@@ -273,14 +273,13 @@ static esp_err_t handle_status(httpd_req_t *req)
 #elif DEVICE_NODE_ID == NODE_ID_HUMIDIFIER_1
 
     bool available =
-        HumidifierDevice_IsAvailable(
-            HUMIDIFIER_1
-        );
+        HumidifierDevice_IsAvailable(HUMIDIFIER_1);
 
     bool busy =
-        HumidifierDevice_IsBusy(
-            HUMIDIFIER_1
-        );
+        HumidifierDevice_IsBusy(HUMIDIFIER_1);
+
+    bool on =
+        HumidifierDevice_GetState(HUMIDIFIER_1);
 
     snprintf(
         body,
@@ -288,11 +287,15 @@ static esp_err_t handle_status(httpd_req_t *req)
         "{\"node_id\":%u,"
         "\"available\":%s,"
         "\"busy\":%s,"
-        "\"mist_state_known\":false,"
-        "\"mist_on\":null}",
+        "\"mist_state_known\":%s,"
+        "\"mist_on\":%s,"
+        "\"water\":%s}",
         (unsigned)DEVICE_NODE_ID,
         available ? "true" : "false",
-        busy ? "true" : "false"
+        busy ? "true" : "false",
+        available ? "true" : "false",
+        available ? (on ? "true" : "false") : "null",
+        available ? (on ? "true" : "false") : "null"
     );
 
 
@@ -589,9 +592,48 @@ static esp_err_t handle_control(httpd_req_t *req)
 
 #elif DEVICE_NODE_ID == NODE_ID_HUMIDIFIER_1
 
-    (void)value_result;
+    if (strcmp(action, "water") == 0) {
 
-    if (strcmp(action, "toggle_mist") != 0) {
+        if (value_result != ESP_OK) {
+
+            return httpd_resp_send_err(
+                req,
+                HTTPD_400_BAD_REQUEST,
+                "Missing humidifier value"
+            );
+        }
+
+        if (strcmp(value, "on") == 0) {
+
+            control_result =
+                HumidifierDevice_SetState(
+                    HUMIDIFIER_1,
+                    true
+                );
+
+        } else if (strcmp(value, "off") == 0) {
+
+            control_result =
+                HumidifierDevice_SetState(
+                    HUMIDIFIER_1,
+                    false
+                );
+
+        } else {
+
+            return httpd_resp_send_err(
+                req,
+                HTTPD_400_BAD_REQUEST,
+                "Invalid humidifier value"
+            );
+        }
+
+    } else if (strcmp(action, "toggle_mist") == 0) {
+
+        control_result =
+            HumidifierDevice_Toggle(HUMIDIFIER_1);
+
+    } else {
 
         return httpd_resp_send_err(
             req,
@@ -599,11 +641,6 @@ static esp_err_t handle_control(httpd_req_t *req)
             "Unsupported humidifier action"
         );
     }
-
-    control_result =
-        HumidifierDevice_Toggle(
-            HUMIDIFIER_1
-        );
 
 
 /* =========================================================
@@ -721,27 +758,10 @@ static esp_err_t handle_control(httpd_req_t *req)
         "application/json"
     );
 
-#if DEVICE_NODE_ID == NODE_ID_HUMIDIFIER_1
-
-    httpd_resp_set_status(
-        req,
-        "202 Accepted"
-    );
-
-    return httpd_resp_sendstr(
-        req,
-        "{\"success\":true,"
-        "\"accepted\":true}"
-    );
-
-#else
-
     return httpd_resp_sendstr(
         req,
         "{\"success\":true}"
     );
-
-#endif
 }
 
 

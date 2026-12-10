@@ -31,8 +31,6 @@
 #define PRESS_LEVEL 1
 #define REST_LEVEL 0
 
-#define PRESS_MS 250
-#define RETURN_MS 350
 
 static const char *TAG = "humidifier";
 
@@ -41,9 +39,9 @@ typedef struct {
     gpio_num_t gpio;
 
     SemaphoreHandle_t ready;
-    TaskHandle_t task;
 
     atomic_bool available;
+    atomic_bool is_on;
 } ButtonDevice;
 
 static ButtonDevice buttons[HUMIDIFIER_COUNT] = {
@@ -62,96 +60,9 @@ static ButtonDevice buttons[HUMIDIFIER_COUNT] = {
 static bool initialized = false;
 
 
-/* Independent button control task */
-
-static void run_button(void *arg)
-{
-    ButtonDevice *button = (ButtonDevice *)arg;
-
-    vTaskDelay(pdMS_TO_TICKS(RETURN_MS));
-
-    xSemaphoreGive(button->ready);
-
-    while (true) {
-
-        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-
-        ESP_LOGI(
-            TAG,
-            "Humidifier %u: pressing MIST button",
-            (unsigned)(button->id + 1)
-        );
-
-        esp_err_t press_result = gpio_set_level(
-            button->gpio,
-            PRESS_LEVEL
-        );
-
-        if (press_result == ESP_OK) {
-
-            vTaskDelay(
-                pdMS_TO_TICKS(PRESS_MS)
-            );
-        }
-
-        esp_err_t rest_result = gpio_set_level(
-            button->gpio,
-            REST_LEVEL
-        );
-
-        if (rest_result != ESP_OK) {
-
-            ESP_LOGE(
-                TAG,
-                "Humidifier %u: button release failed: %s",
-                (unsigned)(button->id + 1),
-                esp_err_to_name(rest_result)
-            );
-
-            atomic_store(
-                &button->available,
-                false
-            );
-
-            gpio_set_direction(
-                button->gpio,
-                GPIO_MODE_INPUT
-            );
-
-            vTaskDelete(NULL);
-            return;
-        }
-
-        if (press_result != ESP_OK) {
-
-            ESP_LOGE(
-                TAG,
-                "Humidifier %u: button press failed: %s",
-                (unsigned)(button->id + 1),
-                esp_err_to_name(press_result)
-            );
-        }
-
-        vTaskDelay(
-            pdMS_TO_TICKS(RETURN_MS)
-        );
-
-        ESP_LOGI(
-            TAG,
-            "Humidifier %u: button ready",
-            (unsigned)(button->id + 1)
-        );
-
-        xSemaphoreGive(button->ready);
-    }
-}
-
-
 /* Initialize one humidifier GPIO */
 
-static esp_err_t initialize_button(
-    ButtonDevice *button
-)
+static esp_err_t initialize_button(ButtonDevice *button)
 {
     esp_err_t err;
 
@@ -161,10 +72,7 @@ static esp_err_t initialize_button(
         return err;
     }
 
-    err = gpio_set_level(
-        button->gpio,
-        REST_LEVEL
-    );
+    err = gpio_set_level(button->gpio, REST_LEVEL);
 
     if (err != ESP_OK) {
         return err;
@@ -179,48 +87,18 @@ static esp_err_t initialize_button(
         return err;
     }
 
-    button->ready = xSemaphoreCreateBinary();
+    button->ready = xSemaphoreCreateMutex();
 
     if (button->ready == NULL) {
         return ESP_ERR_NO_MEM;
     }
 
-    const char *task_name =
-        button->id == HUMIDIFIER_1
-        ? "mist_button_1"
-        : "mist_button_2";
-
-    BaseType_t result = xTaskCreate(
-        run_button,
-        task_name,
-        3072,
-        button,
-        5,
-        &button->task
-    );
-
-    if (result != pdPASS) {
-
-        vSemaphoreDelete(button->ready);
-
-        button->ready = NULL;
-
-        gpio_set_level(
-            button->gpio,
-            REST_LEVEL
-        );
-
-        return ESP_ERR_NO_MEM;
-    }
-
-    atomic_store(
-        &button->available,
-        true
-    );
+    atomic_store(&button->is_on, false);
+    atomic_store(&button->available, true);
 
     ESP_LOGI(
         TAG,
-        "Humidifier %u initialized on GPIO %d",
+        "Humidifier %u initialized on GPIO %d (OFF)",
         (unsigned)(button->id + 1),
         (int)button->gpio
     );
@@ -280,7 +158,80 @@ esp_err_t HumidifierDevice_Init(void)
 }
 
 
-/* Request a MIST button press */
+
+/* Apply output state while holding the device mutex */
+
+static esp_err_t apply_state_locked(
+    ButtonDevice *button,
+    bool on
+)
+{
+    esp_err_t result = gpio_set_level(
+        button->gpio,
+        on ? PRESS_LEVEL : REST_LEVEL
+    );
+
+    if (result == ESP_OK) {
+
+        atomic_store(&button->is_on, on);
+
+        ESP_LOGI(
+            TAG,
+            "Humidifier %u: %s (GPIO %d)",
+            (unsigned)(button->id + 1),
+            on ? "ON" : "OFF",
+            (int)button->gpio
+        );
+
+    } else {
+
+        ESP_LOGE(
+            TAG,
+            "Humidifier GPIO control failed: %s",
+            esp_err_to_name(result)
+        );
+    }
+
+    return result;
+}
+
+
+/* Set an explicit ON/OFF state */
+
+esp_err_t HumidifierDevice_SetState(
+    uint8_t id,
+    bool on
+)
+{
+    if (id >= HUMIDIFIER_COUNT) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    ButtonDevice *button = &buttons[id];
+
+    if (!atomic_load(&button->available) ||
+        button->ready == NULL) {
+
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    if (xSemaphoreTake(
+            button->ready,
+            pdMS_TO_TICKS(100)
+        ) != pdTRUE) {
+
+        return ESP_ERR_TIMEOUT;
+    }
+
+    esp_err_t result = apply_state_locked(button, on);
+
+    xSemaphoreGive(button->ready);
+
+    return result;
+}
+
+
+/* Preserve compatibility with the old Toggle command */
 
 esp_err_t HumidifierDevice_Toggle(uint8_t id)
 {
@@ -298,15 +249,34 @@ esp_err_t HumidifierDevice_Toggle(uint8_t id)
 
     if (xSemaphoreTake(
             button->ready,
-            0
+            pdMS_TO_TICKS(100)
         ) != pdTRUE) {
 
-        return ESP_ERR_INVALID_STATE;
+        return ESP_ERR_TIMEOUT;
     }
 
-    xTaskNotifyGive(button->task);
+    bool next_state = !atomic_load(&button->is_on);
 
-    return ESP_OK;
+    esp_err_t result = apply_state_locked(
+        button,
+        next_state
+    );
+
+    xSemaphoreGive(button->ready);
+
+    return result;
+}
+
+
+/* Return the current commanded GPIO state */
+
+bool HumidifierDevice_GetState(uint8_t id)
+{
+    if (!HumidifierDevice_IsAvailable(id)) {
+        return false;
+    }
+
+    return atomic_load(&buttons[id].is_on);
 }
 
 
