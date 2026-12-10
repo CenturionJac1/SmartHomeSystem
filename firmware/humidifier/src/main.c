@@ -31,6 +31,9 @@
 #define PRESS_LEVEL 1
 #define REST_LEVEL 0
 
+#define SHORT_PRESS_MS 250
+#define LONG_PRESS_MS 2200
+#define RELEASE_MS 500
 
 static const char *TAG = "humidifier";
 
@@ -42,6 +45,7 @@ typedef struct {
 
     atomic_bool available;
     atomic_bool is_on;
+    atomic_bool state_known;
 } ButtonDevice;
 
 static ButtonDevice buttons[HUMIDIFIER_COUNT] = {
@@ -94,6 +98,7 @@ static esp_err_t initialize_button(ButtonDevice *button)
     }
 
     atomic_store(&button->is_on, false);
+    atomic_store(&button->state_known, false);
     atomic_store(&button->available, true);
 
     ESP_LOGI(
@@ -158,39 +163,95 @@ esp_err_t HumidifierDevice_Init(void)
 }
 
 
+/* Simulate a physical button press */
 
-/* Apply output state while holding the device mutex */
+static esp_err_t press_button_locked(
+    ButtonDevice *button,
+    uint32_t duration_ms
+)
+{
+    esp_err_t result = gpio_set_level(
+        button->gpio,
+        PRESS_LEVEL
+    );
+
+    if (result != ESP_OK) {
+        gpio_set_level(button->gpio, REST_LEVEL);
+        return result;
+    }
+
+    vTaskDelay(pdMS_TO_TICKS(duration_ms));
+
+    return gpio_set_level(
+        button->gpio,
+        REST_LEVEL
+    );
+}
+
+
+/* Apply NOV-360 commanded state */
 
 static esp_err_t apply_state_locked(
     ButtonDevice *button,
     bool on
 )
 {
-    esp_err_t result = gpio_set_level(
-        button->gpio,
-        on ? PRESS_LEVEL : REST_LEVEL
+    esp_err_t result;
+
+    atomic_store(&button->state_known, false);
+
+    /* Force mist and light OFF */
+    result = press_button_locked(
+        button,
+        LONG_PRESS_MS
     );
 
-    if (result == ESP_OK) {
-
-        atomic_store(&button->is_on, on);
-
-        ESP_LOGI(
-            TAG,
-            "Humidifier %u: %s (GPIO %d)",
-            (unsigned)(button->id + 1),
-            on ? "ON" : "OFF",
-            (int)button->gpio
-        );
-
-    } else {
-
-        ESP_LOGE(
-            TAG,
-            "Humidifier GPIO control failed: %s",
-            esp_err_to_name(result)
-        );
+    if (result != ESP_OK) {
+        goto failed;
     }
+
+    atomic_store(&button->is_on, false);
+
+    if (on) {
+
+        /* Allow the button to settle */
+        vTaskDelay(pdMS_TO_TICKS(RELEASE_MS));
+
+        /* Start continuous mist */
+        result = press_button_locked(
+            button,
+            SHORT_PRESS_MS
+        );
+
+        if (result != ESP_OK) {
+            goto failed;
+        }
+    }
+
+    atomic_store(&button->is_on, on);
+    atomic_store(&button->state_known, true);
+
+    ESP_LOGI(
+        TAG,
+        "Humidifier %u: commanded %s (GPIO %d)",
+        (unsigned)(button->id + 1),
+        on ? "ON" : "OFF",
+        (int)button->gpio
+    );
+
+    return ESP_OK;
+
+failed:
+
+    atomic_store(&button->state_known, false);
+
+    gpio_set_level(button->gpio, REST_LEVEL);
+
+    ESP_LOGE(
+        TAG,
+        "Humidifier button control failed: %s",
+        esp_err_to_name(result)
+    );
 
     return result;
 }
@@ -255,7 +316,10 @@ esp_err_t HumidifierDevice_Toggle(uint8_t id)
         return ESP_ERR_TIMEOUT;
     }
 
-    bool next_state = !atomic_load(&button->is_on);
+    bool next_state =
+        atomic_load(&button->state_known)
+            ? !atomic_load(&button->is_on)
+            : false;
 
     esp_err_t result = apply_state_locked(
         button,
@@ -277,6 +341,15 @@ bool HumidifierDevice_GetState(uint8_t id)
     }
 
     return atomic_load(&buttons[id].is_on);
+}
+
+bool HumidifierDevice_IsStateKnown(uint8_t id)
+{
+    if (!HumidifierDevice_IsAvailable(id)) {
+        return false;
+    }
+
+    return atomic_load(&buttons[id].state_known);
 }
 
 

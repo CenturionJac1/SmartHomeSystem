@@ -10,6 +10,7 @@
 
 
 #define NODE_HTTP_TIMEOUT_MS 1000
+#define HUMIDIFIER_HTTP_TIMEOUT_MS 6000
 #define NODE_HTTP_PORT 80
 
 static const char *TAG = "Node_Client";
@@ -150,7 +151,10 @@ static esp_err_t perform_request(
 
         .method = method,
 
-        .timeout_ms = NODE_HTTP_TIMEOUT_MS,
+        .timeout_ms =
+            (node_id == 3 && method == HTTP_METHOD_POST)
+                ? HUMIDIFIER_HTTP_TIMEOUT_MS
+                : NODE_HTTP_TIMEOUT_MS,
 
         .event_handler = http_event_handler,
 

@@ -278,6 +278,9 @@ static esp_err_t handle_status(httpd_req_t *req)
     bool busy =
         HumidifierDevice_IsBusy(HUMIDIFIER_1);
 
+    bool known =
+    HumidifierDevice_IsStateKnown(HUMIDIFIER_1);
+
     bool on =
         HumidifierDevice_GetState(HUMIDIFIER_1);
 
@@ -293,9 +296,9 @@ static esp_err_t handle_status(httpd_req_t *req)
         (unsigned)DEVICE_NODE_ID,
         available ? "true" : "false",
         busy ? "true" : "false",
-        available ? "true" : "false",
-        available ? (on ? "true" : "false") : "null",
-        available ? (on ? "true" : "false") : "null"
+        known ? "true" : "false",
+        known ? (on ? "true" : "false") : "null",
+        known ? (on ? "true" : "false") : "null"
     );
 
 

@@ -19,6 +19,8 @@ esp_err_t HumidifierDevice_SetState(uint8_t id, bool on);
 
 bool HumidifierDevice_GetState(uint8_t id);
 
+bool HumidifierDevice_IsStateKnown(uint8_t id);
+
 bool HumidifierDevice_IsAvailable(uint8_t id);
 
 bool HumidifierDevice_IsBusy(uint8_t id);

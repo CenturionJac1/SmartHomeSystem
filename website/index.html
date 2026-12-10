@@ -1374,7 +1374,7 @@
 
                 () => controller.abort(),
 
-                5000
+                10000
 
             );
 
@@ -1407,7 +1407,7 @@
                     throw new Error('Invalid JSON response from controller.');
                 }
             } catch (error) {
-                if (controller.signal.aborted) throw new Error('Controller request timed out (5 seconds).');
+                if (controller.signal.aborted) throw new Error('Controller request timed out (10 seconds).');
                 throw error;
 
             } finally {
@@ -3065,10 +3065,10 @@
             
         if (!demo) {
             card.append(
-                el('div', 'Commanded output', 'label'),
+                el('div', 'Commanded mist state', 'label'),
                 el('div', onOff(state?.water), 'value'),
                 divider(),
-                el('p', 'GPIO output state only. Actual mist is not independently measured.', 'detail')
+                el('p', 'Last commanded mist state. Actual mist is not independently measured.', 'detail')
             );
 
             const on = button(
