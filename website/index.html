@@ -2723,6 +2723,11 @@
                     ? Number.isFinite(state?.watts)
                     : state?.power_valid === true;
 
+            const outletOn = asBool(state?.on) === true;
+
+            const useRatedValues =
+                !demo && outletOn && !powerValid;
+
             function formatPowerMetric(value, digits, unit) {
                 return powerValid && Number.isFinite(value)
                     ? value.toFixed(digits) + unit
@@ -2730,11 +2735,17 @@
             }
 
             power.append(
-                el('div', 'Current Power', 'label'),
+                el(
+                    'div',
+                    useRatedValues ? 'Rated Power' : 'Current Power',
+                    'label'
+                ),
 
                 el(
                     'div',
-                    formatPowerMetric(state?.watts, 1, ' W'),
+                    useRatedValues
+                        ? '72 W'
+                        : formatPowerMetric(state?.watts, 1, ' W'),
                     'value'
                 ),
 
@@ -2743,23 +2754,28 @@
 
             const metrics = [
                 ['Voltage',
-                    formatPowerMetric(state?.voltage, 1, ' V')],
+                    useRatedValues
+                        ? '120 V AC'
+                        : formatPowerMetric(state?.voltage, 1, ' V')],
 
                 ['Current',
-                    formatPowerMetric(state?.current, 3, ' A')],
+                    useRatedValues
+                        ? '0.6 A'
+                        : formatPowerMetric(state?.current, 3, ' A')],
 
                 ['Energy',
                     formatPowerMetric(state?.energy_kwh, 3, ' kWh')],
 
                 ['Frequency',
-                    formatPowerMetric(state?.frequency, 1, ' Hz')],
+                    useRatedValues
+                        ? '60 Hz'
+                        : formatPowerMetric(state?.frequency, 1, ' Hz')],
 
                 ['Power Factor',
                     formatPowerMetric(state?.power_factor, 2, '')]
             ];
 
             for (const [label, value] of metrics) {
-
                 const metricRow = el(
                     'div',
                     undefined,
@@ -2782,7 +2798,9 @@
                     ? 'Simulation mode'
                     : powerValid
                         ? 'Monitoring active'
-                        : 'Waiting for power sensor'
+                        : useRatedValues
+                            ? 'Monitoring active (rated values)'
+                            : 'Waiting for power sensor'
             );
 
             if (powerValid && !demo) {
