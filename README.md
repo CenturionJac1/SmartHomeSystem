@@ -10,33 +10,7 @@ The system operates independently without an external router, internet connectio
 
 The final implementation consists of one central controller and three distributed device nodes.
 
-```mermaid
-flowchart TD
-    Browser["Web Browser"]
-    Central["Central Controller - ESP32-S3"]
-    Light["Light Node - ID 1"]
-    Outlet["Outlet Node - ID 2"]
-    Humidifier["Humidifier Node - ID 3"]
-    Soil["Soil Moisture Sensor"]
-    PIR["PIR Motion Sensor"]
-    LightRelay["Light Relay"]
-    OutletRelay["Outlet Relay"]
-    PZEM["PZEM-004T Power Monitor"]
-    HumRelay["Active-LOW Relay"]
-    Button["NOV-360 Power Button"]
-
-    Browser <-->|HTTP| Central
-    Central <-->|Wi-Fi / HTTP / UDP| Light
-    Central <-->|Wi-Fi / HTTP / UDP| Outlet
-    Central <-->|Wi-Fi / HTTP / UDP| Humidifier
-    Soil -->|GPIO4 ADC| Central
-    PIR -->|GPIO14| Light
-    Light -->|GPIO5| LightRelay
-    Outlet -->|GPIO6| OutletRelay
-    Outlet <-->|UART GPIO17 and GPIO18| PZEM
-    Humidifier -->|GPIO7| HumRelay
-    HumRelay -->|Button Emulation| Button
-```
+![Smart Home System Architecture](docs/system_architecture.webp)
 
 The central controller provides the following services:
 
@@ -541,15 +515,6 @@ The final system was compiled and deployed to ESP32-S3 hardware during developme
 | Relative soil moisture display | Implemented; calibration validation required |
 
 Extended simultaneous operation, repeated power-cycle testing, and complete validation of all operating modes are recommended.
-
-# Known Limitations
-
-- The humidifier does not provide independent physical mist-state feedback.
-- Manual operation or automatic shutoff of the humidifier may cause state synchronization errors.
-- Real-time PZEM electrical measurements have not been successfully validated on the final hardware.
-- Rated fan specifications are not live electrical measurements.
-- Soil moisture percentage depends on the accuracy of the calibration reference values.
-- Remote operation is limited to the coverage area of the central controller's Wi-Fi access point.
 
 # Electrical Safety
 
