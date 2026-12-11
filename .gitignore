@@ -1,3 +1,9 @@
 # Wifi credentials and other secrets
 
 secrets.h
+# Generated build files
+build/
+build-*/
+managed_components/
+.DS_Store
+sdkconfig.old
