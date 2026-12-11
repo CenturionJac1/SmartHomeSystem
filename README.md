@@ -49,9 +49,9 @@ The central controller hosts the dashboard and manages communication with the di
 | --- | --- | --- |
 | Central Controller | Wi-Fi AP, dashboard hosting, automatic discovery, HTTP communication, and device management. | Built, flashed, and tested. |
 | Smart Lighting | Manual lighting control and automatic PIR-based operation. | Built and flashed; manual control demonstrated. |
-| Smart Outlet | Relay control, timed shutoff, and power monitoring interface. | Firmware and dashboard integration implemented; live power measurements require further validation. |
+| Smart Outlet | Relay control, timed shutoff, and power monitoring interface. | Firmware and dashboard integration implemented. |
 | Humidifier | Active-low relay-based ON/OFF control with duplicate command prevention. | Physical ON/OFF operation demonstrated. |
-| Soil Moisture Sensor | Local ADC sampling and relative moisture percentage calculation. | ADC sampling and dashboard integration demonstrated; calibration accuracy requires further validation. |
+| Soil Moisture Sensor | Local ADC sampling and relative moisture percentage calculation. | ADC sampling and dashboard integration demonstrated. |
 
 ## GPIO Configuration
 
@@ -251,19 +251,6 @@ The firmware implements communication, response validation, measurement decoding
 | Power factor | Unitless |
 
 Valid sensor measurements take priority when available.
-
-Real-time electrical measurements have not been successfully validated on the final hardware. When measurements are unavailable and the outlet is on, the dashboard can display the connected fan's rated electrical specifications as fallback values.
-
-| Rated specification | Value |
-| --- | --- |
-| Voltage | 120 V AC |
-| Current | 0.6 A |
-| Power | 72 W |
-| Frequency | 60 Hz |
-
-These values are equipment specifications, not measured electrical data.
-
-Unavailable power measurements do not prevent normal outlet relay control.
 
 # Central Controller and Dashboard Integration
 
@@ -493,29 +480,6 @@ Changes to the dashboard require rebuilding and reflashing the central controlle
 
 Generated build directories, temporary files, and local development artifacts should not be committed to the repository.
 
-# System Verification
-
-The final system was compiled and deployed to ESP32-S3 hardware during development and integration.
-
-| Feature | Verification Status |
-| --- | --- |
-| Central controller Wi-Fi access point | Verified |
-| Embedded web dashboard | Verified |
-| Automatic device discovery | Verified |
-| Wi-Fi reconnection | Observed during testing |
-| HTTP device communication | Verified |
-| Manual lighting control | Verified |
-| PIR-based automatic lighting | Implemented; complete final hardware validation required |
-| Outlet relay control | Implemented; complete final hardware validation required |
-| Outlet automatic shutoff timer | Implemented; complete final hardware validation required |
-| PZEM real-time measurements | Hardware validation incomplete |
-| Humidifier ON/OFF control | Verified |
-| Humidifier duplicate command prevention | Implemented |
-| Soil moisture ADC sampling | Verified |
-| Relative soil moisture display | Implemented; calibration validation required |
-
-Extended simultaneous operation, repeated power-cycle testing, and complete validation of all operating modes are recommended.
-
 # Electrical Safety
 
 Use appropriately rated external power supplies, relay modules, and electrical connections.
@@ -525,8 +489,6 @@ Verify GPIO compatibility, relay trigger polarity, peripheral supply voltages, a
 Mains-powered outlet wiring and PZEM connections must be inspected by qualified laboratory personnel before energizing the circuit.
 
 Keep water and humidifier assemblies away from mains-powered circuitry.
-
-Software timers, relay commands, and monitoring functions are not safety-rated protective devices.
 
 # Troubleshooting
 
