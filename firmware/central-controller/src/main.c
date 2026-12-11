@@ -12,6 +12,7 @@
 #include "Device_Manager.h"
 #include "HTTP_Server.h"
 #include "Node_Discovery.h"
+#include "Soil_Device.h"
 
 #define WIFI_AP_SSID        "SmartHomeSystem"
 #define WIFI_AP_PASSWORD    "SmartHome2026"
@@ -192,7 +193,7 @@ void app_main(void)
 
     ESP_LOGI(TAG, "Distributed Central Controller");
 
-    ESP_LOGI(TAG, "Five ESP32-S3 Architecture");
+    ESP_LOGI(TAG, "Four ESP32-S3 Architecture");
 
     ESP_LOGI(TAG, "Standalone Wi-Fi Access Point");
 
@@ -219,6 +220,12 @@ void app_main(void)
         NodeDiscovery_Init()
     );
 
+
+    /* Initialize local soil ADC; keep the controller running on failure. */
+    esp_err_t soil_result = SoilDevice_Init();
+    if (soil_result != ESP_OK) {
+        ESP_LOGW(TAG, "Local soil initialization failed: %s", esp_err_to_name(soil_result));
+    }
 
     /* Start remote device polling. */
 
@@ -263,7 +270,7 @@ void app_main(void)
 
     ESP_LOGI(TAG, "Node 3: Humidifier 1");
 
-    ESP_LOGI(TAG, "Node 5: Soil Moisture");
+    ESP_LOGI(TAG, "Local Soil Moisture: GPIO4 (ADC1 channel 3)");
 
     ESP_LOGI(TAG, "Available HTTP endpoints:");
 

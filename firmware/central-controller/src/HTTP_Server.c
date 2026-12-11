@@ -458,7 +458,8 @@ static esp_err_t control_outlet(
 
 static esp_err_t control_humidifier(
     uint8_t id,
-    const char *action
+    const char *action,
+    const char *value
 )
 {
     if (id >= HUMIDIFIER_COUNT) {
@@ -467,6 +468,17 @@ static esp_err_t control_humidifier(
 
     if (strcmp(action, "toggle_mist") == 0) {
         return DeviceManager_ToggleHumidifier(id);
+    }
+
+    if (strcmp(action, "water") == 0 &&
+        value != NULL &&
+        (strcmp(value, "on") == 0 ||
+         strcmp(value, "off") == 0)) {
+
+        return DeviceManager_SetHumidifier(
+            id,
+            strcmp(value, "on") == 0
+        );
     }
 
     return ESP_ERR_INVALID_ARG;
@@ -612,7 +624,8 @@ static esp_err_t handle_control(httpd_req_t *req)
 
         result = control_humidifier(
             HUMIDIFIER_1,
-            action
+            action,
+            value
         );
 
     } else if (
@@ -621,7 +634,8 @@ static esp_err_t handle_control(httpd_req_t *req)
 
         result = control_humidifier(
             HUMIDIFIER_2,
-            action
+            action,
+            value
         );
 
     } else {

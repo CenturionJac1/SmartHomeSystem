@@ -44,11 +44,7 @@ static bool valid_node_profile(
             return profile == NODE_PROFILE_POWER_OUTLET;
 
         case NODE_ID_HUMIDIFIER_1:
-        case NODE_ID_HUMIDIFIER_2:
             return profile == NODE_PROFILE_HUMIDIFIER;
-
-        case NODE_ID_SOIL:
-            return profile == NODE_PROFILE_SOIL;
 
         default:
             return false;

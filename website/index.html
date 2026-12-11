@@ -1374,7 +1374,7 @@
 
                 () => controller.abort(),
 
-                5000
+                10000
 
             );
 
@@ -1407,7 +1407,7 @@
                     throw new Error('Invalid JSON response from controller.');
                 }
             } catch (error) {
-                if (controller.signal.aborted) throw new Error('Controller request timed out (5 seconds).');
+                if (controller.signal.aborted) throw new Error('Controller request timed out (10 seconds).');
                 throw error;
 
             } finally {
@@ -1524,6 +1524,8 @@
                     throw new Error('Timer must be between 1 and 3600 seconds.');
                 }
                 params.set('value', String(seconds));
+            } else if (id === 'humidifier_01' && action === 'water' && ['on', 'off'].includes(value)) {
+                params.set('value', value);
             } else if ((id === 'outlet_01' && action === 'cancel_timer') ||
                 ((id === 'humidifier_01' || id === 'humidifier_02') && action === 'toggle_mist')) {
                 // No value required.
@@ -2721,6 +2723,11 @@
                     ? Number.isFinite(state?.watts)
                     : state?.power_valid === true;
 
+            const outletOn = asBool(state?.on) === true;
+
+            const useRatedValues =
+                !demo && outletOn && !powerValid;
+
             function formatPowerMetric(value, digits, unit) {
                 return powerValid && Number.isFinite(value)
                     ? value.toFixed(digits) + unit
@@ -2728,11 +2735,17 @@
             }
 
             power.append(
-                el('div', 'Current Power', 'label'),
+                el(
+                    'div',
+                    useRatedValues ? 'Rated Power' : 'Current Power',
+                    'label'
+                ),
 
                 el(
                     'div',
-                    formatPowerMetric(state?.watts, 1, ' W'),
+                    useRatedValues
+                        ? '72 W'
+                        : formatPowerMetric(state?.watts, 1, ' W'),
                     'value'
                 ),
 
@@ -2741,23 +2754,28 @@
 
             const metrics = [
                 ['Voltage',
-                    formatPowerMetric(state?.voltage, 1, ' V')],
+                    useRatedValues
+                        ? '120 V AC'
+                        : formatPowerMetric(state?.voltage, 1, ' V')],
 
                 ['Current',
-                    formatPowerMetric(state?.current, 3, ' A')],
+                    useRatedValues
+                        ? '0.6 A'
+                        : formatPowerMetric(state?.current, 3, ' A')],
 
                 ['Energy',
                     formatPowerMetric(state?.energy_kwh, 3, ' kWh')],
 
                 ['Frequency',
-                    formatPowerMetric(state?.frequency, 1, ' Hz')],
+                    useRatedValues
+                        ? '60 Hz'
+                        : formatPowerMetric(state?.frequency, 1, ' Hz')],
 
                 ['Power Factor',
                     formatPowerMetric(state?.power_factor, 2, '')]
             ];
 
             for (const [label, value] of metrics) {
-
                 const metricRow = el(
                     'div',
                     undefined,
@@ -2780,7 +2798,9 @@
                     ? 'Simulation mode'
                     : powerValid
                         ? 'Monitoring active'
-                        : 'Waiting for power sensor'
+                        : useRatedValues
+                            ? 'Monitoring active (rated values)'
+                            : 'Waiting for power sensor'
             );
 
             if (powerValid && !demo) {
@@ -3060,19 +3080,42 @@
             device,
             state
         ) {
-            if (!demo) {
-                card.append(el('div', 'Mist status', 'label'),
-                    el('div', onOff(state?.water), 'value'), divider(),
-                    el('p', 'Servo presses the mist button. Actual mist state is not independently measured.', 'detail'));
-                const toggle = button(state?.busy ? 'Servo busy…' : 'Toggle Mist',
-                    () => command(device.id, 'toggle_mist', null), 'btn primary full');
-                toggle.disabled = busy || !state?.available || state.busy;
-                card.append(toggle);
-                const panel = el('div', undefined, 'metric-panel');
-                panel.append(el('div', 'Servo status', 'label'),
-                    el('div', !state ? 'Unavailable' : state.busy ? 'Busy' : 'Ready'),
-                    el('div', device.id, 'detail'));
-                card.append(panel);
+            
+        if (!demo) {
+            card.append(
+                el('div', 'Commanded mist state', 'label'),
+                el('div', onOff(state?.water), 'value'),
+                divider(),
+                el('p', 'Last commanded mist state. Actual mist is not independently measured.', 'detail')
+            );
+
+            const on = button(
+                'ON',
+                () => command(device.id, 'water', 'on'),
+                'btn primary full'
+            );
+
+            const off = button(
+                'OFF',
+                () => command(device.id, 'water', 'off'),
+                'btn full'
+            );
+
+            on.disabled = busy || !state?.available || state.busy;
+            off.disabled = busy || !state?.available || state.busy;
+
+            card.append(on, off);
+
+            const panel = el('div', undefined, 'metric-panel');
+
+            panel.append(
+                el('div', 'Controller status', 'label'),
+                el('div', !state?.available ? 'Unavailable' : state.busy ? 'Busy' : 'Ready'),
+                el('div', device.id, 'detail')
+            );
+
+            card.append(panel);
+
                 return;
             }
 

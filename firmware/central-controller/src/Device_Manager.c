@@ -1,6 +1,7 @@
 #include "Device_Manager.h"
 #include "Node_Client.h"
 #include "Node_Discovery.h"
+#include "Soil_Device.h"
 
 #include "../../shared/include/nodeProtocol.h"
 
@@ -50,20 +51,12 @@ static OutletStatus outlet_cache = {0};
 
 static HumidifierStatus humidifier_cache = {0};
 
-static SoilStatus soil_cache = {
-    .valid = false,
-    .raw = -1,
-    .calibrated = false,
-    .percent = 0.0f
-};
-
 static int64_t light_updated_us = 0;
 
 static int64_t outlet_updated_us = 0;
 
 static int64_t humidifier_updated_us = 0;
 
-static int64_t soil_updated_us = 0;
 
 
 /* =========================================================
@@ -376,16 +369,21 @@ static void poll_humidifier(void)
 
         status.busy =
             json_bool(root, "busy");
+        
+    /* Report commanded GPIO output, not measured mist. */
 
-        /*
-         * The physical mist state is unknown.
-         * A transistor button press does not
-         * provide actual mist-state feedback.
-         */
+    const cJSON *mist =
+        cJSON_GetObjectItemCaseSensitive(root, "mist_on");
 
-        status.mist_state_known = false;
+    status.mist_state_known =
+        status.available &&
+        json_bool(root, "mist_state_known") &&
+        cJSON_IsBool(mist);
 
-        status.mist_on = false;
+    status.mist_on =
+        status.mist_state_known &&
+        cJSON_IsTrue(mist);
+
 
         cJSON_Delete(root);
     }
@@ -398,71 +396,6 @@ static void poll_humidifier(void)
     humidifier_cache = status;
 
     humidifier_updated_us =
-        esp_timer_get_time();
-
-    xSemaphoreGive(cache_mutex);
-}
-
-
-/* =========================================================
- * Poll Soil Moisture
- * ========================================================= */
-
-static void poll_soil(void)
-{
-    SoilStatus status = {
-        .valid = false,
-        .raw = -1,
-        .calibrated = false,
-        .percent = 0.0f
-    };
-
-    cJSON *root =
-        read_node_status(NODE_ID_SOIL);
-
-    if (root != NULL) {
-
-        double raw;
-
-        float percent;
-
-        if (json_bool(root, "available") &&
-            json_bool(root, "valid") &&
-            json_number(root, "raw", &raw) &&
-            raw >= 0 &&
-            raw <= 4095 &&
-            floor(raw) == raw) {
-
-            status.valid = true;
-
-            status.raw = (int)raw;
-
-            if (json_bool(root, "calibrated") &&
-                json_float(
-                    root,
-                    "percent",
-                    &percent
-                ) &&
-                percent >= 0.0f &&
-                percent <= 100.0f) {
-
-                status.calibrated = true;
-
-                status.percent = percent;
-            }
-        }
-
-        cJSON_Delete(root);
-    }
-
-    xSemaphoreTake(
-        cache_mutex,
-        portMAX_DELAY
-    );
-
-    soil_cache = status;
-
-    soil_updated_us =
         esp_timer_get_time();
 
     xSemaphoreGive(cache_mutex);
@@ -495,12 +428,6 @@ static void poll_node(uint8_t node_id)
 
             break;
 
-        case NODE_ID_SOIL:
-
-            poll_soil();
-
-            break;
-
         default:
 
             break;
@@ -522,9 +449,7 @@ static void device_poll_task(void *arg)
 
         NODE_ID_OUTLET,
 
-        NODE_ID_HUMIDIFIER_1,
-
-        NODE_ID_SOIL
+        NODE_ID_HUMIDIFIER_1
     };
 
     const size_t node_count =
@@ -851,7 +776,7 @@ esp_err_t DeviceManager_ToggleHumidifier(
 
         /*
          * Humidifier 2 is not deployed
-         * in the final five-board system.
+         * in the final four-board system.
          */
 
         return ESP_ERR_INVALID_STATE;
@@ -869,6 +794,21 @@ esp_err_t DeviceManager_ToggleHumidifier(
     );
 }
 
+esp_err_t DeviceManager_SetHumidifier(
+    uint8_t id,
+    bool on
+)
+{
+    if (id != HUMIDIFIER_1) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    return send_control(
+        NODE_ID_HUMIDIFIER_1,
+        "water",
+        on ? "on" : "off"
+    );
+}
 
 HumidifierStatus DeviceManager_GetHumidifierStatus(
     uint8_t id)
@@ -910,40 +850,24 @@ HumidifierStatus DeviceManager_GetHumidifierStatus(
 
 SoilStatus DeviceManager_GetSoilStatus(void)
 {
+    /* Same relative air/water calibration as the former Node 5. */
+    const int air_raw = 2661;
+    const int water_raw = 2415;
+    const int raw = SoilDevice_GetRaw();
     SoilStatus status = {
         .valid = false,
         .raw = -1,
         .calibrated = false,
         .percent = 0.0f
     };
-
-    if (cache_mutex == NULL) {
-        return status;
+    if (raw >= 0 && raw <= 4095) {
+        float percent = 100.0f * (air_raw - raw) / (air_raw - water_raw);
+        if (percent < 0.0f) percent = 0.0f;
+        if (percent > 100.0f) percent = 100.0f;
+        status.valid = true;
+        status.raw = raw;
+        status.calibrated = true;
+        status.percent = percent;
     }
-
-    xSemaphoreTake(
-        cache_mutex,
-        portMAX_DELAY
-    );
-
-    if (status_is_fresh(
-            soil_updated_us)) {
-
-        status = soil_cache;
-    }
-
-    xSemaphoreGive(cache_mutex);
-
-    if (!NodeDiscovery_IsOnline(
-            NODE_ID_SOIL)) {
-
-        status = (SoilStatus){
-            .valid = false,
-            .raw = -1,
-            .calibrated = false,
-            .percent = 0.0f
-        };
-    }
-
     return status;
 }

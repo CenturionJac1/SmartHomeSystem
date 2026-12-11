@@ -5,11 +5,14 @@ idf_component_register(
         "src/HTTP_Server.c"
         "src/Node_Discovery.c"
         "src/Node_Client.c"
+        "../moisture-sensor/src/main.c"
 
     INCLUDE_DIRS
         "include"
+        "../moisture-sensor/include"
 
     REQUIRES
+        esp_adc
         esp_timer
         esp_http_server
         esp_http_client
@@ -24,3 +27,5 @@ idf_component_register(
     EMBED_TXTFILES
         "../../website/index.html"
 )
+
+target_compile_definitions(${COMPONENT_LIB} PRIVATE SMART_HOME_INTEGRATED=1)

@@ -1,237 +1,554 @@
 # SmartHomeSystem
 
-A modular smart home system developed for ECE 4710. Five ESP32-S3 boards run the system. One central controller hosts the web dashboard and communicates over local Wi-Fi with four device nodes for lighting, a smart outlet with power monitoring, two humidifier channels, and soil moisture. Users connect directly to the controller over Wi-Fi and operate the system through a browser without an internet connection or external router.
+A distributed smart home system developed for ECE 4710 at the University of Utah.
 
-## Quick Start
+The system uses four ESP32-S3 development boards and communicates over a local Wi-Fi network using HTTP and UDP. It provides centralized control of a light fixture, a smart outlet, and a humidifier, together with soil moisture monitoring through an embedded web dashboard.
 
-1. Power the central controller, then power the four device nodes.
-2. Connect your phone or computer to the Wi-Fi network **SmartHomeSystem**.
-3. Use the Wi-Fi credentials in `firmware/shared/Network_Config.h`.
-4. Open **[http://192.168.4.1](http://192.168.4.1)** in a browser.
-5. Wait for **Controller connected** and use the device cards.
-
-If your phone reports that the network has no internet access, choose to remain connected. Control is available within range of the controller's access point.
+The system operates independently without an external router, internet connection, or cloud service.
 
 ## System Architecture
 
-![SmartHomeSystem architecture showing the web dashboard, central controller, and four wireless device nodes](docs/system-architecture.webp)
+The final implementation consists of one central controller and three distributed device nodes.
 
-The controller checks the nodes at their configured addresses and reports availability through the dashboard. The humidifier relay symbol in the diagram represents the switching function. The firmware sends momentary button presses through two GPIO outputs, one per humidifier channel.
+![Smart Home System Architecture](docs/system_architecture.webp)
 
-| Board | ESP-IDF project | IPv4 address | Peripheral signals |
-| --- | --- | --- | --- |
-| Central Controller | `firmware/central-controller` | `192.168.4.1` | Wi-Fi access point and dashboard |
-| Smart Light | `firmware/smart-light` | `192.168.4.10` | Relay IN → GPIO5, PIR OUT → GPIO14 |
-| Smart Outlet | `firmware/smart-outlet` | `192.168.4.11` | Relay IN → GPIO6, optional PZEM UART TX GPIO17 and RX GPIO18 |
-| Humidifier | `firmware/humidifier` | `192.168.4.12` | Button-press outputs on GPIO7 and GPIO8 |
-| Plant Sensor | `firmware/moisture-sensor` | `192.168.4.13` | Analog output → GPIO4 (ADC1 channel 3) |
+The central controller provides the following services:
 
-Keep `firmware/shared/` alongside the projects. It contains the Wi-Fi configuration and shared node networking code. The nodes use fixed addresses and reconnect after interruptions. The controller assigns addresses to phones and computers via DHCP.
+- Local Wi-Fi access point.
+- Embedded web dashboard.
+- UDP-based automatic device discovery.
+- HTTP-based device control and status retrieval.
+- Device availability monitoring.
+- Local soil moisture acquisition.
+- Aggregation of device status information.
 
-## Web Dashboard User Guide
+Distributed nodes automatically connect to the central controller's Wi-Fi network, obtain network addresses dynamically, and reconnect following network interruptions.
 
-### 1. Home overview
+## Quick Start
 
-The controller serves its embedded dashboard at `/`. The page requests combined device status from `/status` and sends commands to `/control`. Node availability reflects the controller’s ability to reach the corresponding firmware. Physical relay contacts and mist output require separate hardware verification.
+1. Ensure the humidifier is physically turned off before starting the system.
+2. Power the central controller.
+3. Power the three distributed device nodes.
+4. Connect a phone or computer to the **SmartHomeSystem** Wi-Fi network.
+5. Enter the Wi-Fi password defined in the firmware configuration.
+6. Open **http://192.168.4.1** in a web browser.
+7. Wait for the distributed devices to become available.
+8. Control and monitor the devices through the dashboard.
 
-### 2. Smart Light
+The network does not provide internet access. If the connected device displays a no-internet warning, remain connected to the local network.
 
-- **OFF:** manually turn the light off.
-- **ON:** manually turn the light on.
-- **AUTO:** enable motion-based control. PIR motion turns the light on and resets the inactivity timer; the light turns off after 10 seconds without motion.
-- The PIR panel displays motion detected, no motion, unknown, or sensor error as appropriate.
+# Firmware
 
-### 3. Smart Outlet
+The firmware is implemented using ESP-IDF for the ESP32-S3 platform. Each subsystem handles its own sensor acquisition, device control, or communication responsibilities.
 
-Use the ON/OFF controls to command the outlet relay. The displayed output state represents the commanded state, not independent confirmation of relay contacts.
+The central controller hosts the dashboard and manages communication with the distributed nodes.
 
-**Auto-off Timer:** turn the outlet on, enter a positive whole-number duration, select Seconds, Minutes, or Hours, and press **Set Timer**. The maximum duration is 3,600 seconds (one hour). The outlet node performs the shutoff locally, even if the browser disconnects. Canceling the timer leaves the current outlet power state unchanged; manually turning the outlet off clears the timer.
+## Firmware Modules
 
-**Power Monitoring:** the PZEM-004T V4.0 is part of the outlet, not a separate dashboard card.
+| Module | Function | Verification |
+| --- | --- | --- |
+| Central Controller | Wi-Fi AP, dashboard hosting, automatic discovery, HTTP communication, and device management. | Built, flashed, and tested. |
+| Smart Lighting | Manual lighting control and automatic PIR-based operation. | Built and flashed; manual control demonstrated. |
+| Smart Outlet | Relay control, timed shutoff, and power monitoring interface. | Firmware and dashboard integration implemented; live power measurements require further validation. |
+| Humidifier | Active-low relay-based ON/OFF control with duplicate command prevention. | Physical ON/OFF operation demonstrated. |
+| Soil Moisture Sensor | Local ADC sampling and relative moisture percentage calculation. | ADC sampling and dashboard integration demonstrated; calibration accuracy requires further validation. |
 
-| Reading | Unit |
-| --- | --- |
-| Current Power (active power) | W |
-| Voltage | V |
-| Current | A |
-| Energy (cumulative meter reading) | kWh |
-| Frequency | Hz |
-| Power Factor | Unitless |
-
-The outlet reports measurements when the meter returns valid data. A reported power alarm is informational.
-
-### 4. Humidifiers
-
-Each humidifier has its own **Toggle Mist** button. Pressing it requests a momentary simulated press of the physical MIST button. The firmware drives the corresponding GPIO high for 250 ms and then low, followed by a 350 ms recovery interval. Each humidifier has an independent task and busy state.
-
-The actual mist state is not independently measured. The dashboard may show Unknown even when the humidifier is operating. Wait until the control is ready before pressing again. The live interface does not provide independent ambient-light control.
-
-### 5. Plant Sensor
-
-The Plant Sensor reports raw ADC and a relative moisture percentage. The percentage depends on the dry and wet reference readings.
-
-## Hardware and GPIO Configuration
+## GPIO Configuration
 
 All pin numbers refer to ESP32-S3 GPIO numbers.
 
-| Subsystem | GPIO | Purpose |
-| --- | --- | --- |
-| Plant Sensor | 4 | ADC1 channel 3, analog input |
-| Smart Light | 5 | Relay control output |
-| Smart Outlet | 6 | Relay control output |
-| Humidifier 1 | 7 | Active-high button pulse |
-| Humidifier 2 | 8 | Active-high button pulse |
-| PIR | 14 | Motion input |
-| PZEM | 17 | ESP32 UART TX |
-| PZEM | 18 | ESP32 UART RX |
+| Board | GPIO | Direction | Function |
+| --- | --- | --- | --- |
+| Central Controller | GPIO4 | Analog Input | Soil moisture sensor, ADC1 channel 3 |
+| Smart Light | GPIO5 | Digital Output | Light relay control |
+| Smart Light | GPIO14 | Digital Input | PIR motion detection |
+| Smart Outlet | GPIO6 | Digital Output | Outlet relay control |
+| Smart Outlet | GPIO17 | UART TX | Transmit to PZEM RX |
+| Smart Outlet | GPIO18 | UART RX | Receive from PZEM TX |
+| Humidifier | GPIO7 | Digital Output | Active-low relay control |
 
-### Lighting and outlet
+## Smart Lighting
 
-Lighting uses GPIO 5 and PIR GPIO 14, with a 10-second inactivity timeout. Outlet control uses GPIO 6, active high, and supports a local shutoff timer. Relay polarity and wiring must match the actual hardware. Test control logic with a suitable low-voltage load before any mains-powered test.
+The lighting firmware reads a PIR motion sensor and controls a relay output.
 
-### PZEM power monitoring
+The dashboard supports three operating modes:
 
-The driver uses UART1, 9600 baud, 8N1, Modbus RTU address `0xF8`, function `0x04`, and ten input registers. It checks response length, header and CRC16, and polls in a background task with a 500 ms response timeout and a 2-second delay between attempts. Invalid readings do not prevent outlet relay control. The register mapping is a candidate implementation pending confirmation against the actual V4.0 hardware and manual.
+- **ON:** manually turn the light on.
+- **OFF:** manually turn the light off.
+- **AUTO:** automatically control the light based on motion detection.
 
-### Humidifier button control
+In automatic mode, detected motion turns the light on and resets the inactivity timer. The light turns off after 10 seconds without motion.
 
-GPIO 7 and GPIO 8 are independent digital outputs intended for 2N2222-based button emulation. The proposed active-high drive requires a verified compatible low-side button circuit, appropriate base resistor and pull-down, and correct transistor pinout. Do not connect the old servo mechanism to these outputs expecting PWM. Actual button polarity and pulse timing require hardware verification.
+| Setting | Value |
+| --- | --- |
+| Node ID | 1 |
+| PIR sensor input | GPIO14 |
+| Relay control output | GPIO5 |
+| Inactivity timeout | 10 seconds |
 
-### Soil moisture calibration
+The PIR sensor provides motion information to the lighting firmware, while the relay controls the connected lighting hardware.
 
-The firmware averages eight ADC samples and updates approximately every two seconds. Current reference readings are 2661 (air/dry reference) and 2415 (water/wet reference).
+## Soil Moisture Sensor
+
+The soil moisture sensor is integrated directly into the central controller rather than operating as a separate wireless node.
+
+This reduces the number of required ESP32-S3 boards and eliminates unnecessary network communication for local sensor acquisition.
+
+| Setting | Value |
+| --- | --- |
+| Analog input | GPIO4 |
+| ADC channel | ADC1 Channel 3 |
+| ADC resolution | 12 bits |
+| Samples per reading | 8 |
+| Sampling interval | Approximately 2 seconds |
+| Dry reference | 2661 |
+| Wet reference | 2415 |
+
+The firmware averages multiple ADC samples and converts the resulting raw value into a relative moisture percentage.
+
+The conversion is calculated using:
 
 ```text
-relative_percent = clamp((2661 - raw) / (2661 - 2415) * 100, 0, 100)
+relative_percent = clamp(
+    (2661 - raw) / (2661 - 2415) * 100,
+    0,
+    100
+)
 ```
 
-Update `dry_raw` and `wet_raw` in `firmware/central-controller/src/Device_Manager.c` after measuring representative dry and wet soil. A floating or disconnected analog input can produce plausible readings; software validity alone does not establish sensor connection.
+The dashboard displays both the raw ADC reading and the calculated relative moisture percentage.
 
-### Electrical safety
+The calibration references should be adjusted using representative dry and wet soil measurements. The reported percentage is a relative moisture indicator rather than an independently calibrated volumetric water-content measurement.
 
-Use appropriately rated external power supplies for peripherals; the ESP32 is a controller, not a power supply for all loads. Verify UART logic levels and electrical isolation before connecting the PZEM or a USB-connected computer. Mains wiring, grounding, insulation, strain relief, and enclosure must be checked by qualified laboratory personnel before energizing the outlet. Keep water and humidifier assemblies away from mains circuitry. Do not treat the software timer or alarm as a safety-rated protective device.
+## Humidifier
 
-## Build and Flash
+The final implementation uses a HoMedics NOV-360 humidifier controlled by an active-low relay module.
 
-Use an ESP-IDF 6.x environment, five ESP32-S3 boards, and a USB data cable. The controller's first build may need internet access to fetch cJSON. Connect each board by USB and flash its matching project separately. For example, from the repository root on macOS:
+The relay emulates presses of the humidifier's original power button. The humidifier retains its original internal control electronics and external USB power supply.
 
-```bash
-cd firmware/central-controller
-ls /dev/cu.*
-idf.py set-target esp32s3
-idf.py -p /dev/cu.usbserial-10 build flash monitor
+| Setting | Value |
+| --- | --- |
+| Node ID | 3 |
+| Humidifier model | HoMedics NOV-360 |
+| Control output | GPIO7 |
+| Switching interface | Active-low relay |
+| Idle GPIO level | HIGH |
+| Active GPIO level | LOW |
+| Button press duration | 500 ms |
+| Release interval | 500 ms |
+
+### Control Logic
+
+The humidifier's original power button cycles through continuous mist, intermittent mist, and off states.
+
+The firmware provides independent ON and OFF commands by generating different button-press sequences.
+
+| Command | Operation |
+| --- | --- |
+| ON | One 500 ms button press |
+| OFF | Two 500 ms button presses separated by a 500 ms release interval |
+| Repeated ON | Ignored if the recorded state is already ON |
+| Repeated OFF | Ignored if the recorded state is already OFF |
+
+The final firmware configuration is:
+
+```c
+#define PRESS_LEVEL 0
+#define REST_LEVEL 1
+
+#define SHORT_PRESS_MS 500
+#define RELEASE_MS 500
 ```
 
-Replace the example port with the detected port. Exit the serial monitor with `Ctrl+]`. Repeat these commands from each node's project directory. Use each node's serial log to check its Wi-Fi connection and IPv4 address.
+### ON Timing
+
+```text
+GPIO7
+
+HIGH ─────┐         ┌────────────
+          │         │
+LOW       └─────────┘
+             500 ms
+```
+
+### OFF Timing
+
+```text
+GPIO7
+
+HIGH ─────┐         ┌─────────┐         ┌──────
+          │         │         │         │
+LOW       └─────────┘         └─────────┘
+             500 ms   500 ms     500 ms
+              Press   Release     Press
+```
+
+The relay is released when GPIO7 is HIGH and activated when GPIO7 is LOW.
+
+The firmware serializes button operations and suppresses duplicate commands based on the last commanded state.
+
+Physical ON and OFF operation was demonstrated using the final relay-based implementation.
+
+### State Synchronization
+
+The humidifier does not provide independent feedback indicating whether mist is physically being produced.
+
+The dashboard therefore displays the last commanded mist state.
+
+The humidifier must initially be in the OFF state before issuing the first ON command. Manual button operation, automatic shutoff, or power interruptions may cause the physical state to become inconsistent with the software state.
+
+## Smart Outlet
+
+The outlet node controls a relay output and executes its shutoff timer locally.
+
+| Setting | Value |
+| --- | --- |
+| Node ID | 2 |
+| Relay control output | GPIO6 |
+| Relay control polarity | Active HIGH |
+| Maximum timer duration | 3,600 seconds |
+| Power monitoring interface | PZEM-004T |
+| UART TX | GPIO17 |
+| UART RX | GPIO18 |
+
+The dashboard provides:
+
+- Manual ON/OFF control.
+- Commanded output state reporting.
+- Configurable automatic shutoff timer.
+- Timer cancellation.
+- Electrical power monitoring interface.
+
+The outlet timer executes locally on the device node. Once configured, timer execution does not depend on the browser remaining connected.
+
+### Power Monitoring
+
+The PZEM-004T power monitoring interface communicates with the ESP32-S3 through UART.
+
+| Parameter | Configuration |
+| --- | --- |
+| UART peripheral | UART1 |
+| Baud rate | 9600 |
+| Data bits | 8 |
+| Parity | None |
+| Stop bits | 1 |
+| Modbus address | 0xF8 |
+| Function code | 0x04 |
+| Input registers | 10 |
+| Response validation | CRC16 |
+| Response timeout | 500 ms |
+| Polling delay | Approximately 2 seconds |
+
+The firmware implements communication, response validation, measurement decoding, and dashboard integration for the following measurements:
+
+| Measurement | Unit |
+| --- | --- |
+| Voltage | V |
+| Current | A |
+| Active power | W |
+| Energy | kWh |
+| Frequency | Hz |
+| Power factor | Unitless |
+
+Valid sensor measurements take priority when available.
+
+Real-time electrical measurements have not been successfully validated on the final hardware. When measurements are unavailable and the outlet is on, the dashboard can display the connected fan's rated electrical specifications as fallback values.
+
+| Rated specification | Value |
+| --- | --- |
+| Voltage | 120 V AC |
+| Current | 0.6 A |
+| Power | 72 W |
+| Frequency | 60 Hz |
+
+These values are equipment specifications, not measured electrical data.
+
+Unavailable power measurements do not prevent normal outlet relay control.
+
+# Central Controller and Dashboard Integration
+
+The central controller provides a unified interface for the complete smart home system.
+
+The dashboard is stored in:
+
+```text
+website/index.html
+```
+
+The HTML file is embedded into the central controller firmware during compilation.
+
+The controller hosts the dashboard at:
+
+```text
+http://192.168.4.1
+```
+
+The browser communicates exclusively with the central controller. The controller manages communication with the distributed device nodes.
+
+## Network Architecture
+
+| Parameter | Configuration |
+| --- | --- |
+| Network type | Local Wi-Fi access point |
+| Wi-Fi SSID | SmartHomeSystem |
+| Controller IP address | 192.168.4.1 |
+| Device addressing | Dynamic IP assignment |
+| Device discovery | UDP |
+| Device communication | HTTP |
+| HTTP server port | 80 |
+| Internet connection | Not required |
+
+The distributed nodes are identified by their assigned node IDs rather than fixed IP addresses.
+
+The central controller maintains device availability information and communicates with discovered nodes using their current network addresses.
 
 ## HTTP API
 
-All live dashboard requests use the same origin as the embedded page.
+### Central Controller Endpoints
 
-| Method | Path | Description |
+| Method | Endpoint | Description |
 | --- | --- | --- |
-| GET | `/` | Embedded dashboard |
+| GET | `/` | Embedded web dashboard |
 | GET | `/ping` | Controller reachability |
-| GET | `/status` | Combined device status |
-| POST | `/control` | Device command, form-encoded body |
+| GET | `/status` | Combined system status |
+| POST | `/control` | Device control requests |
 
-### Control commands
+### Distributed Node Endpoints
 
-| Device ID | Action | Value |
+| Method | Endpoint | Description |
 | --- | --- | --- |
-| `light_01` | `mode` | `off`, `on`, `auto` |
-| `outlet_01` | `power` | `off`, `on` |
-| `outlet_01` | `timer` | Integer seconds, 1–3600 |
-| `outlet_01` | `cancel_timer` | Omit |
-| `humidifier_01` | `toggle_mist` | Omit |
-| `humidifier_02` | `toggle_mist` | Omit |
-| `plant_01` | — | Read-only |
+| GET | `/ping` | Node reachability |
+| GET | `/status` | Device-specific status |
+| POST | `/control` | Device-specific control |
 
-Example requests (connect to the ESP32 Wi-Fi first; control requests operate real hardware):
+The central controller forwards commands to the appropriate distributed node and aggregates device status for the dashboard.
+
+The soil moisture sensor is handled locally by the central controller and does not require a separate wireless node.
+
+### Testing Controller Connectivity
+
+Connect to the SmartHomeSystem Wi-Fi network before running the following commands.
 
 ```bash
 BASE=http://192.168.4.1
+
 curl --fail "$BASE/ping"
 curl --fail "$BASE/status"
-curl --fail -d 'device=light_01&action=mode&value=auto' "$BASE/control"
-# With a safe, verified test load only:
-curl --fail -d 'device=outlet_01&action=power&value=on' "$BASE/control"
-curl --fail -d 'device=outlet_01&action=timer&value=10' "$BASE/control"
-curl --fail -d 'device=outlet_01&action=cancel_timer' "$BASE/control"
-curl --fail -d 'device=outlet_01&action=power&value=off' "$BASE/control"
-# With verified humidifier button hardware only:
-curl --fail -d 'device=humidifier_02&action=toggle_mist' "$BASE/control"
 ```
 
-Accepted commands return `{"success":true}`. Invalid commands return HTTP 400, unavailable or busy devices return HTTP 409, and internal command failures return HTTP 500. Acceptance of a button command does not confirm physical mist operation.
+Successful communication indicates that the controller is reachable. Device command acceptance does not independently verify physical relay operation or sensor accuracy.
 
-### Example status response
+## Robustness Features
 
-Illustrative response with PZEM data unavailable (not a recorded measurement):
+The system implements several mechanisms to improve reliability:
 
-```json
-{
-  "light": {"available": true, "state": 0, "motion": false, "sensor_error": false},
-  "outlet": {
-    "available": true, "on": false, "remaining_seconds": 0,
-    "power_valid": false, "voltage": null, "current": null,
-    "watts": null, "energy_kwh": null, "frequency": null,
-    "power_factor": null, "alarm": null
-  },
-  "humidifier": {"available": true, "busy": false, "mist_state_known": false, "mist_on": null},
-  "humidifier2": {"available": true, "busy": false, "mist_state_known": false, "mist_on": null},
-  "soil": {"valid": true, "raw": 2541, "calibrated": true, "percent": 48.8}
-}
+- Automatic Wi-Fi reconnection.
+- UDP-based device discovery.
+- Dynamic device addressing.
+- Device availability monitoring.
+- HTTP request timeout handling.
+- Independent distributed device operation.
+- Local outlet timer execution.
+- PZEM response and CRC validation.
+- Humidifier command serialization.
+- Duplicate humidifier command prevention.
+- Soil moisture ADC sample averaging.
+
+# Build and Flash
+
+## Requirements
+
+- Four ESP32-S3 development boards.
+- ESP-IDF 6.x.
+- USB data cables.
+- Git.
+- Compatible sensors and relay modules.
+- A web browser.
+
+The final firmware was developed and built using ESP-IDF v6.1.1.
+
+Clone the repository:
+
+```bash
+git clone https://github.com/CenturionJac1/SmartHomeSystem.git
+
+cd SmartHomeSystem
 ```
 
-Light state codes: `0` automatic off, `1` automatic on, `2` manual on, `3` manual off, `4` error. Unknown measurements use JSON `null`. The outlet's `power_valid` field indicates whether the latest measurement transaction succeeded.
+Activate the installed ESP-IDF environment before building.
 
-## Repository Layout
+On macOS, identify the connected serial port:
+
+```bash
+ls /dev/cu.*
+```
+
+Replace the example serial port in the following commands with the actual port of the connected ESP32-S3.
+
+## Central Controller
+
+Run the following commands from the repository root.
+
+```bash
+idf.py -B build-central-4board build
+```
+
+Flash and monitor:
+
+```bash
+idf.py -B build-central-4board \
+  -p /dev/cu.usbmodem1101 flash monitor
+```
+
+The central controller uses the root CMake project and includes the local soil moisture sensor firmware.
+
+The final controller configuration uses an 8 MB flash device and a 4 MB factory application partition.
+
+## Distributed Device Nodes
+
+The distributed-node project selects the appropriate firmware implementation using `DEVICE_NODE_ID`.
+
+From the repository root:
+
+```bash
+cd firmware/distributed-node
+```
+
+### Smart Light
+
+```bash
+idf.py -B build-light \
+  -D DEVICE_NODE_ID=1 build
+```
+
+```bash
+idf.py -B build-light \
+  -D DEVICE_NODE_ID=1 \
+  -p /dev/cu.usbmodem1101 flash monitor
+```
+
+### Smart Outlet
+
+```bash
+idf.py -B build-outlet \
+  -D DEVICE_NODE_ID=2 build
+```
+
+```bash
+idf.py -B build-outlet \
+  -D DEVICE_NODE_ID=2 \
+  -p /dev/cu.usbmodem1101 flash monitor
+```
+
+### Humidifier
+
+```bash
+idf.py -B build-humidifier \
+  -D DEVICE_NODE_ID=3 build
+```
+
+```bash
+idf.py -B build-humidifier \
+  -D DEVICE_NODE_ID=3 \
+  -p /dev/cu.usbmodem1101 flash monitor
+```
+
+Exit the serial monitor using `Ctrl+]`.
+
+Flash each board separately and verify its device identity and network connection in the startup log.
+
+# Repository Structure
 
 ```text
 SmartHomeSystem/
 ├── README.md
-├── docs/system-architecture.webp
+├── CMakeLists.txt
+├── sdkconfig
+├── partitions.csv
+├── website/
+│   └── index.html
 └── firmware/
-│   ├── central-controller/
-│   │   ├── CMakeLists.txt
-│   │   ├── include/Device_Manager.h
-│   │   └── src/
-│   │       ├── main.c
-│   │       ├── Device_Manager.c
-│   │       ├── HTTP_Server.c
-│   │       └── index.html
-│   ├── smart-light/
-│   ├── smart-outlet/
-│   │   ├── include/Power_Sensor.h
-│   │   └── src/
-│   │       ├── main.c
-│   │       └── Power_Sensor.c
-│   ├── humidifier/
-│   ├── moisture-sensor/
-│   └── shared/
+    ├── central-controller/
+    │   ├── CMakeLists.txt
+    │   ├── include/
+    │   └── src/
+    │       ├── main.c
+    │       ├── Device_Manager.c
+    │       ├── HTTP_Server.c
+    │       ├── Node_Discovery.c
+    │       └── Node_Client.c
+    ├── distributed-node/
+    │   ├── main/
+    │   └── src/
+    ├── smart-light/
+    ├── smart-outlet/
+    ├── humidifier/
+    ├── moisture-sensor/
+    └── shared/
 ```
 
-Selected files are shown. Editing the HTML requires rebuilding and reflashing the firmware to update the ESP32-hosted page. Keep generated build directories out of source commits.
+The individual subsystem directories contain device-specific implementations used by the integrated firmware.
 
-## Troubleshooting
+Changes to the dashboard require rebuilding and reflashing the central controller.
 
-| Symptom | Action |
+Generated build directories, temporary files, and local development artifacts should not be committed to the repository.
+
+# System Verification
+
+The final system was compiled and deployed to ESP32-S3 hardware during development and integration.
+
+| Feature | Verification Status |
 | --- | --- |
-| Serial port does not exist | Reconnect the USB cable, list ports again, and update `-p`. |
-| Wi-Fi says no internet | Remain connected to the controller network; internet is not required. |
-| Dashboard does not open | Check controller power, Wi-Fi connection and `http://192.168.4.1/ping`. |
-| Old dashboard appears | Confirm the latest firmware was flashed and reload the page. |
-| Power readings show dashes | PZEM data is unavailable; check logs and have the interface verified safely. |
-| Mist status is Unknown | Expected: the system has no independent mist-state feedback. |
-| Humidifier control is busy | Wait for the current button pulse and recovery interval to finish. |
-| Soil percentage looks inaccurate | Check raw ADC and recalibrate using representative soil. |
+| Central controller Wi-Fi access point | Verified |
+| Embedded web dashboard | Verified |
+| Automatic device discovery | Verified |
+| Wi-Fi reconnection | Observed during testing |
+| HTTP device communication | Verified |
+| Manual lighting control | Verified |
+| PIR-based automatic lighting | Implemented; complete final hardware validation required |
+| Outlet relay control | Implemented; complete final hardware validation required |
+| Outlet automatic shutoff timer | Implemented; complete final hardware validation required |
+| PZEM real-time measurements | Hardware validation incomplete |
+| Humidifier ON/OFF control | Verified |
+| Humidifier duplicate command prevention | Implemented |
+| Soil moisture ADC sampling | Verified |
+| Relative soil moisture display | Implemented; calibration validation required |
 
-## Verification
+Extended simultaneous operation, repeated power-cycle testing, and complete validation of all operating modes are recommended.
 
-The 5-board release notes record successful builds of all five ESP32-S3 projects with ESP-IDF v6.0 and host-side checks of controller routing, status decoding, offline nodes, moisture display, and a light command. Physical flashing and the full five-board demo remain unverified for this release.
+# Electrical Safety
 
-- [ ] Verify all four nodes appear online and recover after power cycling.
-- [ ] Verify manual and automatic light modes using the PIR sensor.
-- [ ] Verify outlet switching, timer expiration and cancellation, and PZEM readings with lab-approved test hardware.
-- [ ] Verify both humidifier channels and calibrate moisture readings with representative soil.
+Use appropriately rated external power supplies, relay modules, and electrical connections.
+
+Verify GPIO compatibility, relay trigger polarity, peripheral supply voltages, and UART interface levels before connecting hardware.
+
+Mains-powered outlet wiring and PZEM connections must be inspected by qualified laboratory personnel before energizing the circuit.
+
+Keep water and humidifier assemblies away from mains-powered circuitry.
+
+Software timers, relay commands, and monitoring functions are not safety-rated protective devices.
+
+# Troubleshooting
+
+| Problem | Recommended Action |
+| --- | --- |
+| Serial port not found | Reconnect the USB cable and identify the current serial port. |
+| Wi-Fi reports no internet | Remain connected to the SmartHomeSystem network. |
+| Dashboard does not load | Check controller power and Wi-Fi connectivity. |
+| Device is offline | Check node power and allow time for automatic reconnection. |
+| Dashboard displays an older interface | Rebuild and reflash the central controller, then refresh the browser. |
+| Humidifier does not respond | Verify relay polarity, GPIO7 connection, and the initial physical state. |
+| Humidifier state is inconsistent | Return the humidifier to a known OFF state and restart the control sequence. |
+| Power readings are unavailable | Inspect PZEM communication and have the electrical interface verified safely. |
+| Soil moisture reading is inaccurate | Check the analog connection and recalibrate the dry and wet references. |
+
+# Project Team
+
+- **Taicheng Xu** — Software development, web dashboard, and project management.
+- **Brandon Vo** — Communication protocols and central controller development.
+- **Jacob Fowles** — Hardware design, assembly, and integration.
+- **Minju Kim** — Device firmware development and system integration.
+
+University of Utah — ECE 4710 Senior Capstone Project.
+
+Final implementation: December 2026.
